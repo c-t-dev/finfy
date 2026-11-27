@@ -13,6 +13,7 @@ import {
 } from "@packages/ui/components/dialog";
 import { Input } from "@packages/ui/components/input";
 import { Label } from "@packages/ui/components/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@packages/ui/components/select";
 import { Spinner } from "@packages/ui/components/spinner";
 import { ResourceFeedback } from "../loading";
 import { cn } from "@packages/ui/lib/utils";
@@ -216,6 +217,9 @@ function RecurrenceForm({
   const [categoryId, setCategoryId] = React.useState<string | null>(recurrence.categoryId);
   const [frequency, setFrequency] = React.useState<RecurrenceFrequency>(recurrence.frequency);
   const [endDate, setEndDate] = React.useState(recurrence.endDate ?? "");
+  const [endMode, setEndMode] = React.useState<"never" | "date">(recurrence.endDate ? "date" : "never");
+  const scheduleEnd = endMode === "never" ? null : endDate;
+  const invalidEnd = endMode === "date" && (!endDate || endDate < recurrence.startDate);
   const [invalid, setInvalid] = React.useState(false);
   const { pending, failure, run } = useWalletRequest();
 
@@ -224,6 +228,7 @@ function RecurrenceForm({
       className="flex flex-col gap-4"
       onSubmit={async (event) => {
         event.preventDefault();
+        if (invalidEnd) return;
         const amountMinor = money.parse(amount);
         if (amountMinor === null || amountMinor <= 0) return setInvalid(true);
         setInvalid(false);
@@ -233,7 +238,7 @@ function RecurrenceForm({
             amountMinor: amountMinor !== recurrence.amountMinor ? amountMinor : undefined,
             categoryId: categoryId && categoryId !== recurrence.categoryId ? categoryId : undefined,
             frequency: frequency !== recurrence.frequency ? frequency : undefined,
-            endDate: (endDate || null) !== recurrence.endDate ? endDate || null : undefined,
+            endDate: scheduleEnd !== recurrence.endDate ? scheduleEnd : undefined,
           }).filter(([, value]) => value !== undefined),
         );
         if (!Object.keys(patch).length) return onCancel();
@@ -268,8 +273,18 @@ function RecurrenceForm({
           <CategoryPicker id="recurrence-category" tree={tree} kind={recurrence.type} value={categoryId} onValueChange={setCategoryId} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="recurrence-end">{t("until")}</Label>
-          <Input id="recurrence-end" type="date" value={endDate} min={recurrence.startDate} onChange={(event) => setEndDate(event.target.value)} />
+          <Label htmlFor="recurrence-end-mode">{t("schedule.endMode")}</Label>
+          <Select value={endMode} onValueChange={(value) => setEndMode(value as typeof endMode)}>
+            <SelectTrigger id="recurrence-end-mode"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="never">{t("schedule.noEnd")}</SelectItem>
+              <SelectItem value="date">{t("schedule.byDate")}</SelectItem>
+            </SelectContent>
+          </Select>
+          {endMode === "date" && <>
+            <Label htmlFor="recurrence-end">{t("schedule.lastDueDate")}</Label>
+            <Input id="recurrence-end" type="date" value={endDate} min={recurrence.startDate} onChange={(event) => setEndDate(event.target.value)} required aria-invalid={invalidEnd || undefined} />
+          </>}
         </div>
       </div>
       <DialogFooter className="sm:justify-between">
@@ -280,7 +295,7 @@ function RecurrenceForm({
           <Button type="button" variant="secondary" onClick={onCancel}>
             {t("form.cancel")}
           </Button>
-          <Button type="submit" disabled={pending || !description.trim()}>
+          <Button type="submit" disabled={pending || !description.trim() || invalidEnd}>
             {pending ? <Spinner label={common("loading")} /> : t("form.save")}
           </Button>
         </div>

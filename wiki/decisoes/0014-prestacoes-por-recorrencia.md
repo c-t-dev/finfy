@@ -1,6 +1,6 @@
 # 0014 — Registrar só as prestações por recorrência
 
-> Status: Aceita · Decidido em 2026-10-26 · Última atualização: 2026-10-26
+> Status: Aceita · Decidido em 2026-10-26 · Última atualização: 2026-11-27
 
 ## Contexto
 
@@ -16,6 +16,6 @@ A pessoa quer registrar apenas o valor da prestação de casa, carro ou outro co
 - Mostrar a data do último vencimento calculado. Quantidade deve ser inteira e positiva; data final não pode ser anterior à inicial.
 - O limite de geração permanece em 90 dias à frente. As demais ocorrências são geradas pelos próximos refreshes, respeitando a data final. Quantidade não significa criar toda a série imediatamente.
 - O controle também se aplica às outras frequências e a ganhos recorrentes. Em ganhos, o rótulo é quantidade de lançamentos.
-- Na edição de um lançamento que ainda não pertence a uma recorrência, o mesmo controle pode criar a série a partir dele. A edição da própria recorrência continua mostrando sua data final; quantidade é uma conveniência de criação, não um dado persistido.
+- Na edição de um lançamento que ainda não pertence a uma recorrência, o mesmo controle pode criar a série a partir dele. Na edição da própria recorrência, oferecer explicitamente `Repetir até` com `Sem prazo` ou `Uma data`. Selecionar `Sem prazo` remove o término existente, enviando `endDate: null`. Uma data exige término preenchido e não anterior ao início da série. Quantidade é uma conveniência de criação, não um dado persistido.
 
 Sem mudanças no esquema, nas rotas ou no contrato da API. O financiamento completo e sua ligação ao bem continuam pendentes.

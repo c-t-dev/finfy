@@ -3,7 +3,7 @@
 Esta wiki documenta como o app de finanças pessoais **Minhas Economias** (portal web, versão 7.18.1) funciona: telas, fluxos, regras de negócio, API e problemas encontrados. Ela é a base de contexto do projeto **finfy** e é lida por agentes diferentes (Claude Code, Codex, IA local), então precisa ficar completa e atualizada.
 
 - **Fonte:** inspeção manual do portal `portal.minhaseconomias.com.br` com uma conta de teste, interceptando as chamadas de rede no navegador.
-- **Última atualização:** 2026-11-10.
+- **Última atualização:** 2026-11-27.
 - **Regras para editar esta wiki:** veja [MANUTENCAO.md](MANUTENCAO.md).
 
 ## Índice
@@ -121,3 +121,5 @@ Novo hotfix local (2026-11-06): [total em aberto das faturas](decisoes/0023-cont
 Próxima etapa: OTP por e-mail como fluxo principal; envio e verificação exigida continuam desativados enquanto não houver entrega configurada ([0004](decisoes/0004-seguranca-da-conta.md#prioridade-do-otp-por-e-mail-2026-11-06)).
 
 Preparação local do envio OTP: modelos bilíngues, transporte em memória e processador de fila; provedor real e ativação seguem pendentes ([codebase](finfy/codebase.md#local-email-delivery-preparation-2026-11-06)).
+
+Edição de recorrências com opção explícita Sem prazo: [validação local](testes/recorrencia-sem-prazo.md).
