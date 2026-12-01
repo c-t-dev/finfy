@@ -10,6 +10,25 @@ Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publi
 
 - Preparação local do OTP por e-mail com modelos em português e inglês, transporte de teste em memória e processamento de fila com reenvio limitado, expiração e limpeza dos códigos. O envio real e a exigência de verificação continuam desativados.
 
+## v0.5.0 — 2026-12-01
+
+### Melhorias
+
+- Ao salvar um lançamento recorrente, escolher entre alterar só este ou também os próximos pendentes.
+- Valor, descrição, categoria e conta podem ser aplicados à ocorrência selecionada, às próximas pendências e ao modelo que gera os lançamentos futuros.
+- Lançamentos anteriores, futuros já pagos, cancelados e arquivados são preservados. Data, pagamento, tags e observações continuam individuais.
+
+### Segurança e compatibilidade
+
+- Atualização da ocorrência, da série e das próximas pendências em uma única transação, com verificação de acesso, versão atual e auditoria.
+- Sem migração de banco; Next.js 16.4.6 mantido.
+
+
+### Validação
+
+- 76 testes aprovados, tipos, traduções, OpenAPI e build de produção aprovados.
+- Testes incluem propagação, preservação do histórico, uso único da requisição, versão desatualizada e rollback em falha de escrita.
+
 ## v0.4.1 — 2026-12-01
 
 ### Segurança

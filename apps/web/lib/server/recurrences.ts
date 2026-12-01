@@ -15,7 +15,7 @@ import {
   type UpdateRecurrenceInput,
 } from "@packages/shared/recurrences";
 import { lockCurrency } from "@/lib/server/accounts";
-import { addMonths, monthRange } from "@packages/shared/transactions";
+import { addMonths, monthRange, type UpdateEntryInput } from "@packages/shared/transactions";
 import { ensureInvoice } from "@/lib/server/cards";
 import { usableCategory } from "@/lib/server/categories";
 import { CommandError, requireRole, runCommand, type CommandResult } from "@/lib/server/commands";
@@ -35,6 +35,36 @@ const now = sql`now()`;
 const today = () => new Date().toISOString().slice(0, 10);
 const horizon = () => addDays(today(), RECURRENCE_HORIZON_DAYS);
 export const occurrenceId = (recurrenceId: string, date: string) => deterministicId("occurrence", recurrenceId, date);
+
+/** Apply shared fields from one occurrence forward, in the entry's transaction. */
+export async function propagateOccurrenceEdit(tx: Tx, actor: Actor, occurrence: typeof transactions.$inferSelect, input: UpdateEntryInput): Promise<Change[]> {
+  if (!occurrence.recurrenceId || !occurrence.occurrenceDate || !["INCOME", "EXPENSE"].includes(occurrence.type)) throw new CommandError("invalidInput");
+  const [series] = await tx.select().from(recurrences).where(and(eq(recurrences.id, occurrence.recurrenceId),
+    eq(recurrences.walletId, occurrence.walletId), isNull(recurrences.archivedAt))).for("update").limit(1);
+  if (!series || series.creditCardId) throw new CommandError("notFound");
+  const patch = Object.fromEntries(Object.entries({
+    description: input.description, amountMinor: input.amountMinor, accountId: input.accountId, categoryId: input.categoryId,
+  }).filter(([, value]) => value !== undefined)) as Pick<UpdateEntryInput, "description" | "amountMinor" | "accountId" | "categoryId">;
+  if (!Object.keys(patch).length) return [];
+  const cutoff = occurrence.occurrenceDate;
+  // Freeze unvisited dates before the chosen occurrence using the original values.
+  const extra = cutoff > today() ? await generate(tx, actor, series, today(), await recurrenceTags(tx, series.id), false, addDays(cutoff, -1)) : [];
+  const fields = (row: typeof transactions.$inferSelect | RecurrenceRow) => ({ description: row.description, amount_minor: row.amountMinor, account_id: row.accountId, category_id: row.categoryId });
+  const [updated] = await tx.update(recurrences).set({ ...patch, version: sql`${recurrences.version} + 1`, updatedAt: now, updatedBy: actor.userId })
+    .where(eq(recurrences.id, series.id)).returning();
+  extra.push({ walletId: series.walletId, entity: "recurrences", entityId: series.id, op: "UPDATE", action: "UPDATE", changes: diff(fields(series), fields(updated)) });
+  const following = await tx.select().from(transactions).where(and(eq(transactions.walletId, series.walletId),
+    eq(transactions.recurrenceId, series.id), gte(transactions.occurrenceDate, cutoff), eq(transactions.status, "PENDING"), isNull(transactions.archivedAt))).for("update");
+  for (const row of following) {
+    if (row.id === occurrence.id) continue;
+    const changes = diff(fields(row), fields({ ...row, ...patch }));
+    if (!Object.keys(changes).length) continue;
+    await tx.update(transactions).set({ ...patch, version: sql`${transactions.version} + 1`, updatedAt: now, updatedBy: actor.userId }).where(eq(transactions.id, row.id));
+    extra.push({ walletId: series.walletId, entity: "transactions", entityId: row.id, op: "UPDATE", action: "UPDATE", changes });
+  }
+  extra.push(...await generate(tx, actor, updated, cutoff > today() ? cutoff : today(), await recurrenceTags(tx, series.id)));
+  return extra;
+}
 
 function nextDate(row: RecurrenceRow): string | null {
   if (row.archivedAt) return null;

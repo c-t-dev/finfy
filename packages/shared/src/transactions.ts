@@ -65,6 +65,7 @@ export const updateEntryInput = z
   .object({
     mutationId: z.uuid(),
     baseVersion: z.number().int().positive(),
+    recurrenceScope: z.enum(["THIS", "THIS_AND_FUTURE"]).optional(),
     accountId: z.uuid().optional(),
     categoryId: z.uuid().optional(),
     description: description.optional(),
@@ -73,7 +74,7 @@ export const updateEntryInput = z
     status: status.optional(),
     notes: notes.optional(),
   })
-  .refine((input) => Object.keys(input).some((key) => key !== "mutationId" && key !== "baseVersion"), {
+  .refine((input) => Object.keys(input).some((key) => !["mutationId", "baseVersion", "recurrenceScope"].includes(key)), {
     message: "nothing to change",
   });
 export type UpdateEntryInput = z.infer<typeof updateEntryInput>;

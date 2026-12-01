@@ -407,6 +407,14 @@
         "apply": "Apply period",
         "month": "Use full month",
         "invalid": "The end date must be on or after the start date."
+      },
+      "editScope": {
+        "details": "Amount, description, category and account can apply to this and following pending entries. Earlier entries and following paid entries stay unchanged. Date, payment status, tags and notes change only on this entry.",
+        "body": "This entry belongs to a recurrence.",
+        "title": "Which entries should change?",
+        "future": "This and following pending entries",
+        "back": "Back to editing",
+        "this": "Only this entry"
       }
     },
     "cards": {

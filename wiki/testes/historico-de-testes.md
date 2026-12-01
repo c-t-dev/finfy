@@ -318,3 +318,7 @@ Candidato isolado: 16 testes shared + 57 web aprovados; typecheck, 980 chaves po
 ## 2026-12-01 — hotfix de segurança v0.4.1
 
 Next 16.4.3 atualizado para 16.4.6 sobre a v0.4.0. Passaram 16 testes shared e 57 web (73 no total), tipos, mensagens (980 chaves por idioma), OpenAPI e build de produção. Auditoria pnpm de dependências de produção: zero vulnerabilidades publicadas. Build não repetiu o aviso anterior de segurança. Sem alteração de esquema ou acesso ao banco de produção.
+
+## 2026-12-01 — publicação da edição por alcance v0.5.0
+
+Candidato isolado sobre v0.4.1: 16 testes shared + 60 web (76) aprovados; typecheck, traduções (986 chaves por idioma), OpenAPI e build aprovados. Cobertura de escolha antes da escrita, envio do escopo, edição individual, próximas pendências, geração posterior, preservação de anteriores não materializados e posteriores pagos/arquivados, replay, conflito de versão, acesso negado e rollback após falha. Sem alteração de esquema ou lançamento real durante a validação.

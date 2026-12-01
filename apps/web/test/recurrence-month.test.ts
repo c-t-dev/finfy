@@ -93,5 +93,47 @@ test("visited future months are generated once, remain editable and do not dupli
     const denied=await commands.refreshRecurrences(actor,id(20),id(35),month);
     assert.equal(denied.ok,false);
     assert.deepEqual(await refresh(36,"2009-01"),{ok:true,value:{created:0}});
+
+    // Occurrence editing has an explicit scope; unvisited earlier months retain their values.
+    const scopedId=id(80);
+    await db.insert(recurrences).values({...common,id:scopedId,startDate:new Date().toISOString().slice(0,7)+"-01"});
+    for(let offset=0;offset<4;offset++) await commands.refreshRecurrences(actor,walletId,id(81+offset),addMonths(month,offset));
+    const scopedRows=await db.select().from(transactions).where(eq(transactions.recurrenceId,scopedId));
+    const chosen=scopedRows.find(row=>row.transactionDate===range.from)!;
+    const next=scopedRows.find(row=>row.transactionDate===monthRange(addMonths(month,1)).from)!;
+    const paid=scopedRows.find(row=>row.transactionDate===monthRange(addMonths(month,2)).from)!;
+    const archived=scopedRows.find(row=>row.transactionDate===monthRange(addMonths(month,3)).from)!;
+    await db.update(transactions).set({status:"PAID"}).where(eq(transactions.id,paid.id));
+    await db.update(transactions).set({archivedAt:new Date()}).where(eq(transactions.id,archived.id));
+    const entries=load("lib/server/entries.ts");
+    const single=await entries.updateEntry(actor,walletId,chosen.id,{mutationId:id(85),baseVersion:chosen.version,amountMinor:11000,recurrenceScope:"THIS"});
+    assert.equal(single.ok,true);
+    assert.equal((await db.select().from(transactions).where(eq(transactions.id,next.id)))[0].amountMinor,10000);
+    const scopeInput={mutationId:id(86),baseVersion:single.value.version,amountMinor:13000,description:"Updated salary",recurrenceScope:"THIS_AND_FUTURE"};
+    const scoped=await entries.updateEntry(actor,walletId,chosen.id,scopeInput);
+    assert.equal(scoped.ok,true);
+    const after=await db.select().from(transactions).where(eq(transactions.recurrenceId,scopedId));
+    assert.equal(after.find(row=>row.id===chosen.id)!.amountMinor,13000);
+    assert.equal(after.find(row=>row.id===next.id)!.amountMinor,13000);
+    assert.equal(after.find(row=>row.id===paid.id)!.amountMinor,10000);
+    assert.equal(after.find(row=>row.id===archived.id)!.amountMinor,10000);
+    assert.equal(after.find(row=>row.transactionDate===monthRange(addMonths(month,-1)).from)!.amountMinor,10000);
+    const replay=await entries.updateEntry(actor,walletId,chosen.id,scopeInput);
+    assert.equal(replay.ok,true);
+    assert.equal((await db.select().from(transactions).where(eq(transactions.id,next.id)))[0].version,2);
+    const stale=await entries.updateEntry(actor,walletId,chosen.id,{...scopeInput,mutationId:id(87),amountMinor:99000});
+    assert.equal(stale.ok,false);
+    assert.equal((await db.select().from(recurrences).where(eq(recurrences.id,scopedId)))[0].amountMinor,13000);
+    const futureMonth=addMonths(month,5);
+    await commands.refreshRecurrences(actor,walletId,id(88),futureMonth);
+    assert.equal((await db.select().from(transactions).where(eq(transactions.recurrenceId,scopedId))).find(row=>row.transactionDate===monthRange(futureMonth).from)!.amountMinor,13000);
+    const forbidden=await entries.updateEntry(actor,id(20),chosen.id,{...scopeInput,mutationId:id(89)});
+    assert.equal(forbidden.ok,false);
+    await pg.exec(`create function reject_scope_update() returns trigger language plpgsql as $$ begin raise exception 'synthetic write failure'; end $$;
+      create trigger reject_scope_update before update on transactions for each row when (old.id = '${next.id}') execute function reject_scope_update();`);
+    await assert.rejects(entries.updateEntry(actor,walletId,chosen.id,{mutationId:id(90),baseVersion:scoped.value.version,amountMinor:14000,recurrenceScope:"THIS_AND_FUTURE"}));
+    assert.equal((await db.select().from(recurrences).where(eq(recurrences.id,scopedId)))[0].amountMinor,13000);
+    assert.equal((await db.select().from(transactions).where(eq(transactions.id,chosen.id)))[0].amountMinor,13000);
+    await pg.exec("drop trigger reject_scope_update on transactions; drop function reject_scope_update();");
   } finally {await pg.close();}
 });

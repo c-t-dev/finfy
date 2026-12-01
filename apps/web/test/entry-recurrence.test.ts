@@ -98,5 +98,31 @@ test("occurrences expose live series editing and confirmed cancellation", async 
     try {assert.ok(!document.body.textContent?.includes(messages.app.recurrences.editSeries));}
     finally {await screen.close();}
   });
+  await t.test("saving an occurrence asks for scope before writing and can return to the form",async()=>{
+    const screen=await mount();
+    try {
+      await act(async()=>document.querySelector("form")!.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true})));
+      assert.ok(document.body.textContent?.includes(messages.app.entries.editScope.title));
+      assert.ok(button(messages.app.entries.editScope.this));
+      assert.ok(button(messages.app.entries.editScope.future));
+      assert.equal(screen.calls.filter(call=>call.method!=="GET").length,0);
+      await act(async()=>button(messages.app.entries.editScope.back).click());
+      assert.equal((document.querySelector("#entry-description") as HTMLInputElement).value,entry.description);
+      assert.equal(screen.calls.filter(call=>call.method!=="GET").length,0);
+    } finally {await screen.close();}
+  });
+  for (const scope of ["THIS","THIS_AND_FUTURE"] as const) await t.test(`the scope choice is included in the entry mutation: ${scope}`,async()=>{
+    const screen=await mount();
+    try {
+      await act(async()=>(document.querySelector("#entry-paid") as HTMLButtonElement).click());
+      await act(async()=>document.querySelector("form")!.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true})));
+      assert.equal(screen.calls.filter(call=>call.method!=="GET").length,0);
+      await act(async()=>button(messages.app.entries.editScope[scope==="THIS"?"this":"future"]).click());
+      const writes=screen.calls.filter(call=>call.method==="PATCH");
+      assert.equal(writes.length,1);
+      assert.equal((writes[0].body as {recurrenceScope:string}).recurrenceScope,scope);
+      assert.equal((writes[0].body as {status:string}).status,"PENDING");
+    } finally {await screen.close();}
+  });
   await window.happyDOM.abort();
 });

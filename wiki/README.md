@@ -131,3 +131,5 @@ Planos e agentes externos, com acesso de leitura ou de leitura e criação de la
 Envio SMTP no próprio Finfy: [decisão 0031](decisoes/0031-smtp-no-finfy.md).
 
 Hotfix de segurança v0.4.1: Next.js 16.4.6. Referências em [codebase](finfy/codebase.md) e [histórico de testes](testes/historico-de-testes.md).
+
+Edição de recorrências pergunta o alcance ao salvar: [decisão 0014](decisoes/0014-prestacoes-por-recorrencia.md).

@@ -407,6 +407,14 @@
         "apply": "Aplicar período",
         "month": "Usar mês completo",
         "invalid": "A data final deve ser igual ou posterior à inicial."
+      },
+      "editScope": {
+        "details": "Valor, descrição, categoria e conta podem valer para este e os próximos pendentes. Lançamentos anteriores e próximos já pagos são preservados. Data, situação de pagamento, tags e observações mudam só neste lançamento.",
+        "body": "Este lançamento faz parte de uma recorrência.",
+        "title": "Alterar quais lançamentos?",
+        "future": "Este e os próximos pendentes",
+        "back": "Voltar à edição",
+        "this": "Só este lançamento"
       }
     },
     "cards": {

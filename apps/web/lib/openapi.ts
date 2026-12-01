@@ -704,7 +704,7 @@ export function buildOpenApi(serverUrl = "http://localhost:3000") {
         patch: {
           tags: ["transactions"],
           summary: "Edit an entry",
-          description: `OWNER, ADMIN, EDITOR. Description, notes and category: the last write wins. Amount, date, account and status: only from the latest version (\`409 versionConflict\`). On a transfer, shared fields change on both legs; \`accountId\` moves only this leg. Card purchases answer \`403\`. ${originNote}`,
+          description: `Optional recurrenceScope: THIS (default) or THIS_AND_FUTURE. The latter atomically propagates changed amount, description, account and category from this occurrence to following pending entries and future generation. Earlier, paid, canceled and archived entries stay unchanged. Date, status, tags and notes remain individual. The latest entry version and an active series are required. OWNER, ADMIN, EDITOR. Description, notes and category: the last write wins. Amount, date, account and status: only from the latest version (\`409 versionConflict\`). On a transfer, shared fields change on both legs; \`accountId\` moves only this leg. Card purchases answer \`403\`. ${originNote}`,
           security: [{ session: [] }],
           parameters: [walletIdParam, entryIdParam],
           requestBody: body(updateEntryInput),

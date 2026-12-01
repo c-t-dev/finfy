@@ -228,15 +228,17 @@ function EntryForm({
   const [suggestedBy, setSuggestedBy] = React.useState<string | null>(null);
   const [amountInvalid, setAmountInvalid] = React.useState(false);
   const [confirmingDelete, setConfirmingDelete] = React.useState(false);
+  const [choosingScope, setChoosingScope] = React.useState(false);
   const { pending, failure, setFailure, run } = useWalletRequest();
   const base = `/api/wallets/${wallet.id}/transactions`;
 
-  const submit = async () => {
+  const submit = async (recurrenceScope?: "THIS" | "THIS_AND_FUTURE") => {
     if (invalidEnd) return;
     const amountMinor = money.parse(amount);
     if (amountMinor === null || amountMinor <= 0) return setAmountInvalid(true);
     setAmountInvalid(false);
     if (kind === "TRANSFER" && accountId === toAccountId) return setFailure({ error: "invalidInput" });
+    if (existing?.recurrenceId && !recurrenceScope) { setChoosingScope(true); return; }
     const status = paid ? "PAID" : "PENDING";
     const trimmedNotes = notes.trim() || null;
 
@@ -302,7 +304,7 @@ function EntryForm({
       // Fields and tags are two writes; tags go second so a refused edit keeps both as they were.
       const ok = await run(async () => {
         if (Object.keys(patch).length) {
-          const response = await request("PATCH", `${base}/${existing.id}`, { mutationId: newId(), baseVersion: existing.version, ...patch });
+          const response = await request("PATCH", `${base}/${existing.id}`, { mutationId: newId(), baseVersion: existing.version, ...patch, ...(existing.recurrenceId ? { recurrenceScope } : {}) });
           if (!response.ok) return response;
         }
         const tagged = await saveEntryTags(request, wallet.id, existing.id, existing.tagIds, tagIds);
@@ -375,6 +377,16 @@ function EntryForm({
   }, [existing, kind, categoryByHand, ruleList, description, amount, accountId, money]);
 
   // After every hook: returning earlier changes the hook count when this screen opens (React error).
+  if (choosingScope && existing) return <div className="flex flex-col gap-4">
+    <DialogHeader><DialogTitle>{t("editScope.title")}</DialogTitle><DialogDescription>{t("editScope.body")}</DialogDescription></DialogHeader>
+    <WalletErrorMessage failure={failure} />
+    <p className="text-[12px] text-muted-foreground">{t("editScope.details")}</p>
+    <div className="flex flex-col gap-2">
+      <Button variant="secondary" disabled={pending} onClick={() => void submit("THIS")}>{t("editScope.this")}</Button>
+      <Button disabled={pending} onClick={() => void submit("THIS_AND_FUTURE")}>{t("editScope.future")}</Button>
+      <Button variant="ghost" disabled={pending} onClick={() => { setChoosingScope(false); setFailure(null); }}>{t("editScope.back")}</Button>
+    </div>
+  </div>;
   if (confirmingDelete && existing) {
     return (
       <div className="flex flex-col gap-4">

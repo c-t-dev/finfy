@@ -537,3 +537,5 @@ Run local tests from the root with pnpm.cmd --filter web exec tsx --test test/ma
 ## Security maintenance — 2026-12-01
 
 Production hotfix v0.4.1 updates Next.js from 16.4.3 to 16.4.6 and its matching lockfile dependencies. This includes the November security fixes documented at https://nextjs.org/blog/november-2026-security-release. No application behavior or database schema change.
+
+Recurring entry saves show an explicit scope choice. The existing transaction PATCH accepts recurrenceScope; shared financial fields can propagate atomically from the selected occurrence to following pending entries and the template, while earlier and paid entries stay unchanged. See decision 0014.

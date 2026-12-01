@@ -10104,7 +10104,7 @@
           "transactions"
         ],
         "summary": "Edit an entry",
-        "description": "OWNER, ADMIN, EDITOR. Description, notes and category: the last write wins. Amount, date, account and status: only from the latest version (`409 versionConflict`). On a transfer, shared fields change on both legs; `accountId` moves only this leg. Card purchases answer `403`. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
+        "description": "Optional recurrenceScope: THIS (default) or THIS_AND_FUTURE. The latter atomically propagates changed amount, description, account and category from this occurrence to following pending entries and future generation. Earlier, paid, canceled and archived entries stay unchanged. Date, status, tags and notes remain individual. The latest entry version and an active series are required. OWNER, ADMIN, EDITOR. Description, notes and category: the last write wins. Amount, date, account and status: only from the latest version (`409 versionConflict`). On a transfer, shared fields change on both legs; `accountId` moves only this leg. Card purchases answer `403`. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
         "security": [
           {
             "session": []
@@ -10146,6 +10146,13 @@
                     "type": "integer",
                     "exclusiveMinimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "recurrenceScope": {
+                    "type": "string",
+                    "enum": [
+                      "THIS",
+                      "THIS_AND_FUTURE"
+                    ]
                   },
                   "accountId": {
                     "type": "string",

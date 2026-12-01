@@ -1,7 +1,8 @@
 import "server-only";
 import { selectStatementRows, selectStatementTotals, toEntrySummary } from "./entry-queries";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { accounts, creditCardInvoices, creditCards, transactionLinks, transactions } from "@packages/shared/db/schema";
+import { accounts, creditCardInvoices, creditCards, recurrences, transactionLinks, transactions } from "@packages/shared/db/schema";
+import { propagateOccurrenceEdit } from "./recurrences";
 import { deterministicId } from "@packages/shared/ids";
 import type {
   CreateEntryInput,
@@ -336,6 +337,14 @@ export async function updateEntry(
     const replayed = await replay(tx, actor, input.mutationId, walletId, entryId);
     if (replayed) return replayed;
     await requireRole(tx, walletId, actor.userId, "editEntries");
+    if (input.recurrenceScope === "THIS_AND_FUTURE") {
+      // Match refresh's lock order: series before occurrences.
+      const [source] = await tx.select({ recurrenceId: transactions.recurrenceId }).from(transactions)
+        .where(and(eq(transactions.id, entryId), eq(transactions.walletId, walletId))).limit(1);
+      if (!source?.recurrenceId) throw new CommandError("invalidInput");
+      await tx.select({ id: recurrences.id }).from(recurrences)
+        .where(and(eq(recurrences.id, source.recurrenceId), eq(recurrences.walletId, walletId))).for("update");
+    }
     const row = await loadForWrite(tx, walletId, entryId);
     // Card purchases and invoice payments are edited through the card screens.
     if (!["INCOME", "EXPENSE", "TRANSFER_IN", "TRANSFER_OUT"].includes(row.type)) throw new CommandError("forbidden");
@@ -361,7 +370,7 @@ export async function updateEntry(
         notes: input.notes,
       },
     );
-    if (CRITICAL.some((field) => changes[field]) && input.baseVersion !== row.version) {
+    if ((input.recurrenceScope === "THIS_AND_FUTURE" || CRITICAL.some((field) => changes[field])) && input.baseVersion !== row.version) {
       throw new CommandError("versionConflict");
     }
     if (Object.keys(changes).length === 0) return entryById(tx, walletId, entryId);
@@ -370,6 +379,9 @@ export async function updateEntry(
       if (transfer && transfer.other.accountId === input.accountId) throw new CommandError("invalidInput");
     }
     if (changes.category_id) await checkCategory(tx, walletId, input.categoryId!, row.type as "INCOME" | "EXPENSE");
+
+    const propagated = input.recurrenceScope === "THIS_AND_FUTURE"
+      ? await propagateOccurrenceEdit(tx, actor, row, input) : [];
 
     const shared = {
       description: input.description ?? row.description,
@@ -387,7 +399,7 @@ export async function updateEntry(
       .set({ ...shared, accountId: input.accountId ?? row.accountId, categoryId: input.categoryId ?? row.categoryId })
       .where(eq(transactions.id, entryId));
 
-    const extra: Change[] = [];
+    const extra: Change[] = [...propagated];
     if (transfer) {
       const { account_id: _, category_id: __, ...sharedChanges } = changes;
       if (Object.keys(sharedChanges).length) {
