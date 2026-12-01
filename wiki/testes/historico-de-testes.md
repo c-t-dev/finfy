@@ -322,3 +322,7 @@ Next 16.4.3 atualizado para 16.4.6 sobre a v0.4.0. Passaram 16 testes shared e 5
 ## 2026-12-01 — publicação da edição por alcance v0.5.0
 
 Candidato isolado sobre v0.4.1: 16 testes shared + 60 web (76) aprovados; typecheck, traduções (986 chaves por idioma), OpenAPI e build aprovados. Cobertura de escolha antes da escrita, envio do escopo, edição individual, próximas pendências, geração posterior, preservação de anteriores não materializados e posteriores pagos/arquivados, replay, conflito de versão, acesso negado e rollback após falha. Sem alteração de esquema ou lançamento real durante a validação.
+
+## 2026-12-01 — Validação do candidato de orçamento e caixa
+
+Candidato isolado a partir de main: 87 testes passaram (16 compartilhados e 71 web), tipos, 1002 chaves por idioma, OpenAPI e build Next.js 16.4.6 aprovados. Inclui orçamento por compra/parcela, projeção única por fatura, pagamento com confirmação e edição das compras no Extrato. O teste de carregamento progressivo passou a esperar o resultado do orçamento. Build e tipos executados fora do sandbox para acessar o cache nativo do SWC. Sem migração de banco.

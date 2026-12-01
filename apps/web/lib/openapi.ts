@@ -627,12 +627,13 @@ export function buildOpenApi(serverUrl = "http://localhost:3000") {
           tags: ["transactions"],
           summary: "Entries of a period, with totals",
           description:
-            "Any member. Newest first, up to 2000. `categoryId` also matches its subcategories; `q` searches the description. Totals: paid income, paid expenses plus card purchases, and pending amounts. Transfers count as neither. accumulatedBalanceMinor is confirmedBalanceMinor plus signed accumulatedPendingMinor through to for currently active accounts; only accountId applies, ignoring from, categoryId, tagId and q. confirmedBalanceMinor includes opening balances and paid account movements. accumulatedPendingMinor includes pending account movements and unpaid card purchases on saved invoice due dates, attributed to the card payment account. Paying replaces projected card outflow with the actual payment, never both; reopening restores the pending purchase. Future periods include stored pending entries, without generating additional recurrence occurrences.",
+            "Any member. Optional view=BUDGET (default) shows income and spending on purchase/installment dates, excluding transfers and invoice payments. CASH_FLOW shows account movements plus unpaid invoice projections once per saved due date in invoices. Paid invoices are represented only by their actual account payment. Newest first, up to 2000. `categoryId` also matches its subcategories; `q` searches the description. Totals: paid income, paid expenses plus card purchases, and pending amounts. In BUDGET, transfers and invoice payments do not count as spending. CASH_FLOW totals include account inflows/outflows, and pendingExpenseMinor includes the full unpaid invoices due in range. accumulatedBalanceMinor is confirmedBalanceMinor plus signed accumulatedPendingMinor through to for currently active accounts; only accountId applies, ignoring from, categoryId, tagId and q. confirmedBalanceMinor includes opening balances and paid account movements. accumulatedPendingMinor includes pending account movements and unpaid card purchases on saved invoice due dates, attributed to the card payment account. Paying replaces projected card outflow with the actual payment, never both; reopening restores the pending purchase. Future periods include stored pending entries, without generating additional recurrence occurrences.",
           security: [{ session: [] }],
           parameters: [
             walletIdParam,
             { name: "from", in: "query", required: true, schema: { type: "string", format: "date" } },
             { name: "to", in: "query", required: true, schema: { type: "string", format: "date" } },
+            { name: "view", in: "query", required: false, schema: { type: "string", enum: ["BUDGET", "CASH_FLOW"], default: "BUDGET" } },
             { name: "accountId", in: "query", required: false, schema: { type: "string", format: "uuid" } },
             { name: "categoryId", in: "query", required: false, schema: { type: "string", format: "uuid" } },
             { name: "q", in: "query", required: false, schema: { type: "string" } },
@@ -656,11 +657,12 @@ export function buildOpenApi(serverUrl = "http://localhost:3000") {
         get: {
           tags: ["transactions"],
           summary: "Statement entries without waiting for totals",
-          description: "Any member. Same filters and invoice-due competence as the combined transactions endpoint. Newest first, up to 2000. Does not calculate summary totals. Independent errors and completion order from summary.",
+          description: "Any member. Same filters with optional view=BUDGET (default) or CASH_FLOW; budget uses purchase/installment dates, cash flow uses account transaction dates plus separate unpaid invoice projections. Same competence as the combined transactions endpoint. Newest first, up to 2000. Does not calculate summary totals. Independent errors and completion order from summary.",
           security: [{ session: [] }],
           parameters: [walletIdParam,
             { name: "from", in: "query", required: true, schema: { type: "string", format: "date" } },
             { name: "to", in: "query", required: true, schema: { type: "string", format: "date" } },
+            { name: "view", in: "query", required: false, schema: { type: "string", enum: ["BUDGET", "CASH_FLOW"], default: "BUDGET" } },
             { name: "accountId", in: "query", schema: { type: "string", format: "uuid" } },
             { name: "categoryId", in: "query", schema: { type: "string", format: "uuid" } },
             { name: "tagId", in: "query", schema: { type: "string", format: "uuid" } },
@@ -678,6 +680,7 @@ export function buildOpenApi(serverUrl = "http://localhost:3000") {
           parameters: [walletIdParam,
             { name: "from", in: "query", required: true, schema: { type: "string", format: "date" } },
             { name: "to", in: "query", required: true, schema: { type: "string", format: "date" } },
+            { name: "view", in: "query", required: false, schema: { type: "string", enum: ["BUDGET", "CASH_FLOW"], default: "BUDGET" } },
             { name: "accountId", in: "query", schema: { type: "string", format: "uuid" } },
             { name: "categoryId", in: "query", schema: { type: "string", format: "uuid" } },
             { name: "tagId", in: "query", schema: { type: "string", format: "uuid" } },
@@ -881,7 +884,7 @@ function homePaths() {
         tags: ["home"],
         summary: "Month figures for the Home charts",
         description:
-          "Any member. `months` months up to `month` (the person's current month), then `ahead` projected months (default 3). Each month uses the Statement totals of that month: income, expense, pending income and expense, the confirmed balance at its last day and the projected one (plus pending entries and unpaid card purchases due by then). After the 90-day recurrence horizon, active recurrences are simulated (never saved): `forecastIncomeMinor`, `forecastExpenseMinor`, also included in `projectedMinor`; card ones count on their invoice due date.",
+          "Any member. `months` months up to `month` (the person's current month), then `ahead` projected months (default 3). Each month uses the Statement totals of that month: income, expense, pending income and expense, the confirmed balance at its last day and the projected one (plus pending entries and unpaid card purchases due by then). After the 90-day recurrence horizon, active recurrences are simulated (never saved): `forecastIncomeMinor`, `forecastExpenseMinor`, also included in `projectedMinor`; card budget expenses count on the purchase date while projected cash uses the invoice due date.",
         security: [{ session: [] }],
         parameters: [
           walletIdParam,

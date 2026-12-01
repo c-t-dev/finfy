@@ -133,3 +133,5 @@ Envio SMTP no próprio Finfy: [decisão 0031](decisoes/0031-smtp-no-finfy.md).
 Hotfix de segurança v0.4.1: Next.js 16.4.6. Referências em [codebase](finfy/codebase.md) e [histórico de testes](testes/historico-de-testes.md).
 
 Edição de recorrências pergunta o alcance ao salvar: [decisão 0014](decisoes/0014-prestacoes-por-recorrencia.md).
+
+Orçamento do mês e Movimentações da conta: [decisão 0032](decisoes/0032-orcamento-e-fluxo-de-caixa.md). Compras das faturas podem ser editadas pelo Extrato ([0028](decisoes/0028-edicao-de-compras-no-cartao.md)).

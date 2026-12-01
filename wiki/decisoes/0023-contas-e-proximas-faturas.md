@@ -1,6 +1,6 @@
 # Contas e próximas faturas
 
-> Última atualização: 2026-11-06
+> Última atualização: 2026-12-01
 > Status: Aceita para avaliação local
 
 ## Decisão
@@ -19,3 +19,14 @@ A apresentação substitui o ciclo em andamento descrito em 0016 e 0022. current
 ## Validação
 
 Testes sintéticos da próxima fatura, vencidas, lançamentos futuros, faturas pagas e vencimento hoje. Teste React verifica links e patrimônio fora do resumo principal. Interface conferida no navegador local sem modificar dados.
+## Pagamento da fatura pelo Extrato (2026-12-01)
+
+Compras de cartão pendentes no Extrato oferecem `Marcar fatura como paga` a quem pode editar lançamentos. O atalho abre o mesmo diálogo de pagamento integral usado em Contas e cartões: nome do cartão, mês de vencimento, total completo, conta de pagamento e data. Abrir ou cancelar não registra pagamento. Não altera apenas o status da compra.
+
+A fatura é resolvida pelo `invoiceId` salvo no lançamento, consultando a lista existente de faturas do cartão. Nunca recalcular o ciclo a partir da data da compra ou dos dias atuais de fechamento/vencimento. Usar o total completo devolvido pela API, independentemente dos filtros do Extrato. A confirmação chama a rota existente de pagamento integral; após sucesso, recarregar lançamentos, resumo, contas e cartões. Faturas já pagas, ausentes ou sem total em aberto não permitem confirmação. Erros de carregamento oferecem nova tentativa; falhas de pagamento mantêm o diálogo e a mensagem de erro.
+
+Sem nova rota ou migração de esquema. Pagamento parcial continua fora do escopo.
+
+## Revisão de apresentação (2026-12-01)
+
+O atalho de pagamento no Extrato passa a existir na linha única da fatura em Movimentações da conta. Cada compra individual fica em Orçamento do mês, sem botão de quitar a fatura. Expandir a fatura mostra sua composição. Ver [0032](0032-orcamento-e-fluxo-de-caixa.md).

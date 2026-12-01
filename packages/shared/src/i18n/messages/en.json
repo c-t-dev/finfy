@@ -332,7 +332,7 @@
       }
     },
     "entries": {
-      "purchaseDate": "Purchase on {date}",
+      "purchaseDate": "Purchase/installment on {date}",
       "new": "New entry",
       "empty": "No entries in this period.",
       "emptyHint": "Add an expense, an income or a transfer.",
@@ -353,6 +353,14 @@
       "installment": "{number}/{total}",
       "allAccounts": "All accounts",
       "filters": "Filters",
+      "editScope": {
+        "details": "Amount, description, category and account can apply to this and following pending entries. Earlier entries and following paid entries stay unchanged. Date, payment status, tags and notes change only on this entry.",
+        "body": "This entry belongs to a recurrence.",
+        "title": "Which entries should change?",
+        "future": "This and following pending entries",
+        "back": "Back to editing",
+        "this": "Only this entry"
+      },
       "listLabel": "Statement entries",
       "allCategories": "All categories",
       "search": "Search description",
@@ -408,13 +416,21 @@
         "month": "Use full month",
         "invalid": "The end date must be on or after the start date."
       },
-      "editScope": {
-        "details": "Amount, description, category and account can apply to this and following pending entries. Earlier entries and following paid entries stay unchanged. Date, payment status, tags and notes change only on this entry.",
-        "body": "This entry belongs to a recurrence.",
-        "title": "Which entries should change?",
-        "future": "This and following pending entries",
-        "back": "Back to editing",
-        "this": "Only this entry"
+      "payInvoice": "Mark invoice as paid",
+      "views": {
+        "label": "Statement view",
+        "budget": "Monthly budget",
+        "cash": "Account movements",
+        "budgetHint": "Purchases count when made; installments month by month. Paying the invoice does not count again.",
+        "cashHint": "Account movements only. Unpaid invoices are projected outflows on their due date.",
+        "inflows": "Inflows",
+        "outflows": "Outflows",
+        "budgetResult": "Budget result",
+        "resultHint": "Income minus spending, including pending entries. This is not your account balance.",
+        "invoice": "{card} invoice",
+        "invoicePending": "Projected outflow · not paid",
+        "invoicePurchasesHint": "Purchases that make up this invoice. They consume budget in their purchase/installment month; payment is shown once in account movements.",
+        "editPurchase": "Edit purchase: {description}"
       }
     },
     "cards": {
@@ -526,7 +542,11 @@
         "amount": "Amount",
         "confirm": "Pay {amount}"
       },
-      "sourceCard": "Card: {name}"
+      "sourceCard": "Card: {name}",
+      "statementPayment": {
+        "title": "Invoice payment",
+        "unavailable": "This invoice is unavailable, has no outstanding amount or is already paid. Close and refresh the statement."
+      }
     },
     "planning": {
       "tabs": {
@@ -1076,7 +1096,7 @@
     },
     "orientation": {
       "home": "This month at a glance, including pending entries. Account balances include confirmed movements only.",
-      "statement": "Review entries for the selected period. Income and expenses include pending entries; the accumulated result projects the balance through the end date.",
+      "statement": "Monthly budget shows income, expenses and the budget result. Account movements show actual and projected cash separately.",
       "accounts": "Available account balances and upcoming card invoices. Forecasts appear separately.",
       "planning": "Set monthly spending limits and track money reserved for your goals.",
       "patrimony": "An overview of what you own and owe, including installments of purchases already made.",
@@ -1087,7 +1107,7 @@
       "advancedGroup": "Wallet administration",
       "budget": "Limits and spending by category for the selected month.",
       "goals": "Reserved amounts and progress toward your goals.",
-      "monthlyHint": "Includes pending entries. Card purchases follow the invoice due date."
+      "monthlyHint": "Includes pending amounts. Card purchases use the purchase month; each installment uses its month, starting at purchase. Invoice payments are not counted again."
     }
   },
   "errors": {

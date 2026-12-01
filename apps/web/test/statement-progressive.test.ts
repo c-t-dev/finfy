@@ -180,12 +180,12 @@ test("data pages render independent responses and isolate loading and failures",
             : { ok: true, value: first === "summary" ? summary : rows }));
           assert.equal(container.querySelectorAll('[role="status"][aria-busy="true"]').length, 1);
           const text = container.textContent ?? "";
-          assert.equal(text.includes(first === "summary" ? "Accumulated result" : entry.description), !failFirst);
+          assert.equal(text.includes(first === "summary" ? messages.app.entries.views.budgetResult : entry.description), !failFirst);
           if (first === "summary" && !failFirst) assert.match(text, /128.45/); // Includes pending income in the headline.
           const second = first === "summary" ? "entries" : "summary";
           await act(async () => pending[second].resolve({ ok: true, value: second === "summary" ? summary : rows }));
           assert.equal(container.querySelectorAll('[role="status"][aria-busy="true"]').length, 0);
-          assert.ok(container.textContent?.includes(second === "summary" ? "Accumulated result" : entry.description));
+          assert.ok(container.textContent?.includes(second === "summary" ? messages.app.entries.views.budgetResult : entry.description));
           if (failFirst) {
             assert.ok(container.textContent?.includes(first === "summary" ? messages.app.entries.summaryLoadError : messages.app.entries.loadError));
             const retry = [...container.querySelectorAll("button")].find(button => button.textContent === messages.app.entries.retry);
@@ -194,7 +194,7 @@ test("data pages render independent responses and isolate loading and failures",
             assert.equal(calls[first], 2);
             assert.equal(calls[second], 1); // Retry never reloads the successful block.
             assert.ok(container.textContent?.includes(entry.description));
-            assert.ok(container.textContent?.includes("Accumulated result"));
+            assert.ok(container.textContent?.includes(messages.app.entries.views.budgetResult));
           } else {
             const previous = container.querySelector<HTMLButtonElement>(`button[aria-label="${messages.app.entries.previousMonth}"]`);
             assert.ok(previous);

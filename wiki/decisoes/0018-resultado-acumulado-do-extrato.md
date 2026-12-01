@@ -1,6 +1,6 @@
 # Resultado acumulado do extrato
 
-> Última atualização: 2026-10-27
+> Última atualização: 2026-12-01
 > Status: Aceita
 
 ## Contexto
@@ -31,3 +31,6 @@ Regra própria do finfy, aprovada pelo usuário. As regras de status, sinais e c
 ## Validação da consulta
 
 A versão v0.2.2 revelou uma regressão de SQL: na seleção de uma tabela, o Drizzle removia a qualificação das colunas de subconsultas, causando referência ambígua a `id` (PostgreSQL `42702`). A correção mantém identificadores de tabela e coluna explícitos. As consultas completas de lista e totais são compartilhadas com testes em PostgreSQL descartável (PGlite), com todas as migrações reais. As regras de cálculo desta decisão permanecem.
+## Separação das visões (2026-12-01)
+
+O resultado acumulado e sua fórmula de caixa aparecem em Movimentações da conta. Orçamento do mês mostra o resultado do orçamento do período, sem saldo bancário. A competência de compras e parcelas foi alterada para compra/parcela pela [0032](0032-orcamento-e-fluxo-de-caixa.md); o vencimento continua sendo data de previsão de caixa.

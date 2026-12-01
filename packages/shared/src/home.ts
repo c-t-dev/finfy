@@ -103,7 +103,7 @@ export const monthInsightSchema = z.object({
   balanceMinor: z.number().int(),
   /**
    * Recurrence occurrences past the stored 90-day horizon, simulated (never
-   * saved). Card ones count in their invoice's due month.
+   * saved). Card spending counts in the purchase month; projected cash uses the invoice due month.
    */
   forecastIncomeMinor: z.number().int(),
   forecastExpenseMinor: z.number().int(),

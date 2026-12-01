@@ -8,13 +8,14 @@ import { DatePicker } from "@packages/ui/components/date-picker";
 import { Label } from "@packages/ui/components/label";
 import { Input } from "@packages/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@packages/ui/components/select";
+import { SegmentedControl } from "@packages/ui/components/segmented-control";
 import { LoadingList, LoadingSummary, ResourceFeedback } from "../loading";
 import { cn } from "@packages/ui/lib/utils";
 import type { Account } from "@packages/shared/accounts";
 import type { Card } from "@packages/shared/cards";
 import { newId } from "@packages/shared/ids";
 import { can } from "@packages/shared/roles";
-import { addMonths, monthRange, type Entry, type EntryRows, type EntrySummaryResponse } from "@packages/shared/transactions";
+import { addMonths, monthRange, type Entry, type StatementInvoice, type EntryRows, type EntrySummaryResponse } from "@packages/shared/transactions";
 import type { Wallet } from "@packages/shared/wallets";
 import { useApi, useResource } from "../api";
 import { CategoryBadge, useCategories, useCategoryLabel, type CategoryTree } from "../categories";
@@ -27,6 +28,8 @@ import { useFormatter, useLocale, useTranslations } from "../i18n";
 import { todayIso, useMoney } from "../money";
 import { useWallets } from "../wallets";
 import { WalletSwitcher } from "../wallet-ui";
+import { EntryInvoicePaymentDialog, InvoiceCashRow } from "../invoice-payment";
+import { PurchaseDialog } from "../cards-ui";
 
 const ALL = "all";
 export const RECURRENCES_PATH = `${APP_ROUTES.find((route) => route.key === "statement")!.path}/recurrences`;
@@ -96,6 +99,8 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
   const [rangeOpen, setRangeOpen] = React.useState(false);
   const [rangeError, setRangeError] = React.useState(false);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [view, setView] = React.useState<"BUDGET" | "CASH_FLOW">("BUDGET");
+  const cashView = view === "CASH_FLOW";
   const changeMonth = (next: string) => { setMonth(next); setCustomRange(null); setRangeOpen(false); };
   const [accountFilter, setAccountFilter] = React.useState(ALL);
   const [categoryFilter, setCategoryFilter] = React.useState(ALL);
@@ -104,6 +109,8 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
   const [search, setSearch] = React.useState("");
   const [query, setQuery] = React.useState("");
   const [editing, setEditing] = React.useState<EntryEditing>(null);
+  const [payingInvoice, setPayingInvoice] = React.useState<Pick<Entry,"invoiceId" | "creditCardId"> | null>(null);
+  const [editingPurchase, setEditingPurchase] = React.useState<{entry: Entry; refreshPurchases?: () => void} | null>(null);
   const { accounts, cards, names, reload: reloadAccounts } = useWalletAccounts(wallet.id);
   const { tree } = useCategories(wallet.id);
 
@@ -114,10 +121,10 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
   }, [search]);
 
   const { from, to } = customRange ?? monthRange(month);
-  const params = new URLSearchParams({ from, to });
+  const params = new URLSearchParams({ from, to, view });
   if (accountFilter !== ALL) params.set("accountId", accountFilter);
-  if (categoryFilter !== ALL) params.set("categoryId", categoryFilter);
-  if (tagFilter !== ALL) params.set("tagId", tagFilter);
+  if (!cashView && categoryFilter !== ALL) params.set("categoryId", categoryFilter);
+  if (!cashView && tagFilter !== ALL) params.set("tagId", tagFilter);
   if (query) params.set("q", query);
   const list = useResource<EntryRows>(`/api/wallets/${wallet.id}/transactions/entries?${params}`);
   const totals = useResource<EntrySummaryResponse>(`/api/wallets/${wallet.id}/transactions/summary?${params}`);
@@ -141,18 +148,26 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
   const monthLabel = format.dateTime(new Date(`${month}-15T12:00:00`), { month: "long", year: "numeric" });
   const groups = React.useMemo(() => {
     if (list.state.status !== "ready") return [];
-    const byDate = new Map<string, Entry[]>();
+    type Item = { kind: "entry"; entry: Entry } | { kind: "invoice"; invoice: StatementInvoice };
+    const byDate = new Map<string, Item[]>();
     for (const entry of list.state.value.entries) {
       const date = entry.statementDate ?? entry.transactionDate;
-      byDate.set(date, [...(byDate.get(date) ?? []), entry]);
+      byDate.set(date, [...(byDate.get(date) ?? []), {kind:"entry",entry}]);
     }
-    return [...byDate];
+    for (const invoice of list.state.value.invoices ?? []) byDate.set(invoice.dueDate,[...(byDate.get(invoice.dueDate) ?? []),{kind:"invoice",invoice}]);
+    return [...byDate].sort(([a],[b])=>b.localeCompare(a));
   }, [list.state]);
   const summary = totals.state.status === "ready" ? totals.state.value.summary : null;
+  const payingCard = payingInvoice ? cards.find(card => card.id === payingInvoice.creditCardId) : undefined;
+  const purchaseCard = editingPurchase ? cards.find(card => card.id === editingPurchase.entry.creditCardId) : undefined;
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-2">
       <div data-slot="statement-controls" className="relative z-10 flex shrink-0 flex-col gap-2 rounded-xl pb-2 shadow-[0_8px_12px_-10px_rgba(0,0,0,0.3)] dark:shadow-[0_8px_12px_-10px_rgba(0,0,0,0.65)]">
+      <SegmentedControl aria-label={t("views.label")} value={view} onValueChange={setView} options={[
+        {value:"BUDGET",label:t("views.budget")},{value:"CASH_FLOW",label:t("views.cash")},
+      ]} />
+      <p className="text-[11px] text-muted-foreground">{t(cashView ? "views.cashHint" : "views.budgetHint")}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon-sm" aria-label={t("previousMonth")} onClick={() => changeMonth(addMonths(month, -1))}>
@@ -214,13 +229,13 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
       )}
       {summary && (
         <div className="grid grid-cols-3 gap-2">
-          <SummaryCard label={t("income")} value={money.format(summary.incomeMinor + summary.pendingIncomeMinor)} tone="positive"
+          <SummaryCard label={t(cashView ? "views.inflows" : "income")} value={money.format(summary.incomeMinor + summary.pendingIncomeMinor)} tone="positive"
             hint={summary.pendingIncomeMinor ? t("pending", { amount: money.format(summary.pendingIncomeMinor) }) : undefined} />
-          <SummaryCard label={t("expense")} value={money.format(summary.expenseMinor + summary.pendingExpenseMinor)} tone="negative"
+          <SummaryCard label={t(cashView ? "views.outflows" : "expense")} value={money.format(summary.expenseMinor + summary.pendingExpenseMinor)} tone="negative"
             hint={summary.pendingExpenseMinor ? t("pending", { amount: money.format(summary.pendingExpenseMinor) }) : undefined} />
-          <SummaryCard label={t("accumulatedResult")} value={money.format(summary.accumulatedBalanceMinor)}
-            hint={t("accumulatedResultHint", { amount: money.format(summary.accumulatedPendingMinor), date: format.dateTime(new Date(`${to}T12:00:00`), { day: "numeric", month: "short", year: "numeric" }) })}
-            tone={summary.accumulatedBalanceMinor < 0 ? "negative" : "positive"} />
+          <SummaryCard label={t(cashView ? "accumulatedResult" : "views.budgetResult")} value={money.format(cashView ? summary.accumulatedBalanceMinor : summary.incomeMinor + summary.pendingIncomeMinor - summary.expenseMinor - summary.pendingExpenseMinor)}
+            hint={cashView ? t("accumulatedResultHint", { amount: money.format(summary.accumulatedPendingMinor), date: format.dateTime(new Date(`${to}T12:00:00`), { day: "numeric", month: "short", year: "numeric" }) }) : t("views.resultHint")}
+            tone={(cashView ? summary.accumulatedBalanceMinor : summary.incomeMinor + summary.pendingIncomeMinor - summary.expenseMinor - summary.pendingExpenseMinor) < 0 ? "negative" : "positive"} />
         </div>
       )}
 
@@ -242,8 +257,8 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
             ))}
           </SelectContent>
         </Select>
-        <CategoryFilter tree={tree} value={categoryFilter} onValueChange={setCategoryFilter} />
-        {tags.tags.length > 0 && (
+        {!cashView && <CategoryFilter tree={tree} value={categoryFilter} onValueChange={setCategoryFilter} />}
+        {!cashView && tags.tags.length > 0 && (
           <Select value={tagFilter} onValueChange={setTagFilter}>
             <SelectTrigger aria-label={tagsT("allTags")}>
               <SelectValue />
@@ -287,7 +302,12 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
             {format.dateTime(new Date(`${date}T12:00:00`), { weekday: "long", day: "numeric", month: "long" })}
           </h3>
           <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card">
-            {entries.map((entry) => (
+            {entries.map(item => {
+              if (item.kind === "invoice") return <InvoiceCashRow key={item.invoice.id} wallet={wallet} invoice={item.invoice}
+                onEdit={canEdit && cards.some(card=>card.id===item.invoice.creditCardId) ? (entry,refreshPurchases)=>setEditingPurchase({entry,refreshPurchases}) : undefined}
+                onPay={canEdit && cards.some(card=>card.id===item.invoice.creditCardId) ? ()=>setPayingInvoice({invoiceId:item.invoice.id,creditCardId:item.invoice.creditCardId}) : undefined} />;
+              const entry=item.entry;
+              return (
               <EntryRow
                 key={entry.id}
                 entry={entry}
@@ -295,15 +315,23 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
                 tree={tree}
                 accountNames={names}
                 tagMap={tags.byId}
-                onOpen={canEdit && isEditable(entry) ? () => setEditing({ mode: "edit", entry }) : undefined}
+                onOpen={canEdit && isEditable(entry) ? () => setEditing({ mode: "edit", entry })
+                  : canEdit && entry.type === "CREDIT_CARD_PURCHASE" && cards.some(card=>card.id===entry.creditCardId) ? ()=>setEditingPurchase({entry}) : undefined}
                 onMarkPaid={canEdit && entry.status === "PENDING" && isEditable(entry) ? () => void markPaid(entry) : undefined}
               />
-            ))}
+            );})}
           </ul>
         </div>
       ))}
       </div>
 
+      {payingInvoice && accounts && payingCard && <EntryInvoicePaymentDialog
+        key={payingInvoice.invoiceId} wallet={wallet} card={payingCard}
+        entry={payingInvoice} accounts={accounts} onClose={() => setPayingInvoice(null)}
+        onPaid={() => { setPayingInvoice(null); refresh(); }} />}
+      {editingPurchase && purchaseCard && <PurchaseDialog wallet={wallet} card={purchaseCard} tree={tree} tags={tags}
+        editing={{mode:"edit",entry:editingPurchase.entry}} onClose={()=>setEditingPurchase(null)}
+        onSaved={()=>{editingPurchase.refreshPurchases?.();setEditingPurchase(null);refresh();}} />}
       {accounts && (
         <EntryDialog
           wallet={wallet}
@@ -399,7 +427,7 @@ export function EntryRow({
   const isTransfer = entry.type === "TRANSFER_IN" || entry.type === "TRANSFER_OUT";
   // Card purchases wait for their invoice; the invoice state says that, not each row.
   const pending = entry.status === "PENDING" && entry.type !== "CREDIT_CARD_PURCHASE";
-  const incoming = entry.type === "INCOME" || entry.type === "TRANSFER_IN" || entry.type === "REFUND";
+  const incoming = entry.type === "INCOME" || entry.type === "TRANSFER_IN" || entry.type === "REFUND" || (entry.type === "ADJUSTMENT" && entry.amountMinor > 0);
   const source = entry.accountId ?? entry.creditCardId;
   const accountName = source ? (accountNames.get(source) ?? "") : "";
   const counterpart = entry.counterpartAccountId ? (accountNames.get(entry.counterpartAccountId) ?? "") : "";
@@ -450,7 +478,7 @@ export function EntryRow({
         )}
       >
         {incoming ? "+" : "−"}
-        {money.format(entry.amountMinor)}
+        {money.format(Math.abs(entry.amountMinor))}
       </span>
     </>
   );

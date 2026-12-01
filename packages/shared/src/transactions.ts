@@ -86,6 +86,7 @@ export type EntryStateInput = z.infer<typeof entryStateInput>;
 export const entryFilter = z.object({
   from: isoDate,
   to: isoDate,
+  view: z.enum(["BUDGET", "CASH_FLOW"]).optional(),
   accountId: z.uuid().optional(),
   categoryId: z.uuid().optional(),
   q: z.string().trim().max(DESCRIPTION_MAX).optional(),
@@ -113,7 +114,7 @@ export const entrySchema = z.object({
   description: z.string(),
   amountMinor: z.number().int(),
   transactionDate: isoDate,
-  /** Derived invoice due date for card purchases; transactionDate stays unchanged. */
+  /** Displayed date: the purchase/installment date for budget, account movement date for cash. */
   statementDate: isoDate.optional(),
   notes: z.string().nullable(),
   /** The other leg of a transfer (or the linked transaction of an invoice payment). */
@@ -129,7 +130,7 @@ export const entrySchema = z.object({
 });
 export type Entry = z.infer<typeof entrySchema>;
 
-/** Paid totals of the filtered period; transfers between the wallet's accounts are not income or expense. */
+/** Period totals follow the requested view; accumulated balances always describe bank cash. */
 export const entrySummarySchema = z.object({
   accumulatedBalanceMinor: z.number().int().describe("Projected balance through to: confirmedBalanceMinor plus accumulatedPendingMinor; only accountId applies."),
   confirmedBalanceMinor: z.number().int().describe("Opening balances plus paid account movements through to."),
@@ -141,9 +142,15 @@ export const entrySummarySchema = z.object({
 });
 export type EntrySummary = z.infer<typeof entrySummarySchema>;
 
-export const entryListSchema = z.object({ entries: z.array(entrySchema), summary: entrySummarySchema });
+/** An unpaid invoice is a projected cash outflow, never an extra budget expense. */
+export const statementInvoiceSchema = z.object({
+  id: z.uuid(), creditCardId: z.uuid(), cardName: z.string(), paymentAccountId: z.uuid(),
+  referenceYear: z.number().int(), referenceMonth: z.number().int(), dueDate: isoDate, totalMinor: z.number().int(),
+});
+export type StatementInvoice = z.infer<typeof statementInvoiceSchema>;
+export const entryListSchema = z.object({ entries: z.array(entrySchema), invoices: z.array(statementInvoiceSchema).optional(), summary: entrySummarySchema });
 export type EntryList = z.infer<typeof entryListSchema>;
-export const entryRowsSchema = entryListSchema.pick({ entries: true });
+export const entryRowsSchema = entryListSchema.pick({ entries: true, invoices: true });
 export type EntryRows = z.infer<typeof entryRowsSchema>;
 export const entrySummaryResponseSchema = entryListSchema.pick({ summary: true });
 export type EntrySummaryResponse = z.infer<typeof entrySummaryResponseSchema>;

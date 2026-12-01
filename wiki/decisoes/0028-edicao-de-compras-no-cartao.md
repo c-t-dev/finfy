@@ -1,6 +1,6 @@
 # 0028 — Edição de compras no cartão
 
-> Última atualização: 2026-11-06
+> Última atualização: 2026-12-01
 > Status: Aprovada
 
 Ao editar qualquer parcela, valor e data se referem a toda a compra: valor total e data original. Escolha confirmada pelo usuário em 2026-11-06.
@@ -11,3 +11,8 @@ Ao editar qualquer parcela, valor e data se referem a toda a compra: valor total
 - IDs e tags são preservados. As versões de todas as parcelas são verificadas na mesma transação para evitar sobrescrever uma edição concorrente.
 - Faturas pagas de origem ou destino precisam ser reabertas antes de alterar valor ou data. Descrição, categoria e observações continuam editáveis.
 - GET no endpoint da compra retorna todas as parcelas; PATCH aceita `amountMinor`, `transactionDate` e `baseVersions`. Não há migração de esquema.
+## Abrir pelo Extrato (2026-12-01)
+
+As compras exibidas dentro da fatura expandida em Movimentações da conta são clicáveis, com indicação de edição e acesso por teclado. Abrem o mesmo editor de compras de Cartões. O atalho também existe nas compras da visão Orçamento do mês. Somente membros com permissão de edição e cartão disponível recebem o controle.
+
+O editor carrega a compra completa antes de permitir alteração, preservando a regra de valor total, data original, redistribuição nas mesmas parcelas e versões. Faturas pagas mantêm as restrições existentes. Ao salvar, recarregar a composição da fatura, lista e totais do Extrato e dados de contas/cartões. Cancelar volta à fatura sem gravar. Sem mudança de API ou esquema.

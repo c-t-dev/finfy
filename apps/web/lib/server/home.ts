@@ -88,7 +88,7 @@ export async function homeInsights(userId: string, walletId: string, query: Home
       const sum = (type: "INCOME" | "EXPENSE") => inMonth.reduce((total, entry) => total + (entry.type === type ? entry.amountMinor : 0), 0);
       // The projected balance carries every simulated movement up to the month's last day.
       const forecastCash = simulated
-        .filter((entry) => entry.affectsBalance && entry.date <= to)
+        .filter((entry) => entry.affectsBalance && (entry.cashDate ?? entry.date) <= to)
         .reduce((total, entry) => total + (entry.type === "INCOME" ? entry.amountMinor : -entry.amountMinor), 0);
       const balanceMinor = Number(row.confirmedBalanceMinor);
       months.push({

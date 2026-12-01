@@ -64,7 +64,7 @@ test("actual card debt excludes forecasts and keeps future installments of compl
     assert.equal(await debt("2026-10-28"), 2500); // Future manual purchase + its now-committed installment group.
     assert.equal(await debt("2026-11-01"), 3000); // Recurrence counts only once its purchase date arrives.
     const [projected] = await selectStatementTotals(db, id(1), { from: "2026-11-01", to: "2026-11-30" });
-    assert.ok(toEntrySummary(projected).expenseMinor > 3000); // Planning still includes forecasts.
+    assert.equal(toEntrySummary(projected).expenseMinor, 1000); // November recurrence (500) and November installments (500), not October purchases due in November.
     await db.update(creditCardInvoices).set({ status: "PAID" }).where(eq(creditCardInvoices.id, id(10)));
     assert.equal(await debt("2026-10-27"), 200); // Future unpaid installments remain committed even when the original invoice was paid.
     await db.update(creditCardInvoices).set({ status: "OPEN" }).where(eq(creditCardInvoices.id, id(10)));

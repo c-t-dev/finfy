@@ -4,6 +4,13 @@
 
 Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publicação, consolidar versão e data conforme a decisão 0015.
 
+## Atualização do Extrato — 2026-12-01
+
+- Orçamento do mês reúne receitas, despesas e resultado; compras no crédito e parcelas consomem orçamento no mês próprio.
+- Movimentações da conta separa o caixa e mostra cada fatura em aberto uma vez, com composição expansível e pagamento integral.
+- Compras podem ser editadas na fatura expandida e no orçamento, com atualização dos totais.
+- Sem migração de banco.
+
 ## Não publicado
 
 ### Melhorias

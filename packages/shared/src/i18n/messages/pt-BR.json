@@ -332,7 +332,7 @@
       }
     },
     "entries": {
-      "purchaseDate": "Compra em {date}",
+      "purchaseDate": "Compra/parcela em {date}",
       "new": "Novo lançamento",
       "empty": "Nenhum lançamento neste período.",
       "emptyHint": "Adicione uma despesa, uma receita ou uma transferência.",
@@ -353,6 +353,14 @@
       "installment": "{number}/{total}",
       "allAccounts": "Todas as contas",
       "filters": "Filtros",
+      "editScope": {
+        "details": "Valor, descrição, categoria e conta podem valer para este e os próximos pendentes. Lançamentos anteriores e próximos já pagos são preservados. Data, situação de pagamento, tags e observações mudam só neste lançamento.",
+        "body": "Este lançamento faz parte de uma recorrência.",
+        "title": "Alterar quais lançamentos?",
+        "future": "Este e os próximos pendentes",
+        "back": "Voltar à edição",
+        "this": "Só este lançamento"
+      },
       "listLabel": "Lançamentos do extrato",
       "allCategories": "Todas as categorias",
       "search": "Buscar na descrição",
@@ -408,13 +416,21 @@
         "month": "Usar mês completo",
         "invalid": "A data final deve ser igual ou posterior à inicial."
       },
-      "editScope": {
-        "details": "Valor, descrição, categoria e conta podem valer para este e os próximos pendentes. Lançamentos anteriores e próximos já pagos são preservados. Data, situação de pagamento, tags e observações mudam só neste lançamento.",
-        "body": "Este lançamento faz parte de uma recorrência.",
-        "title": "Alterar quais lançamentos?",
-        "future": "Este e os próximos pendentes",
-        "back": "Voltar à edição",
-        "this": "Só este lançamento"
+      "payInvoice": "Marcar fatura como paga",
+      "views": {
+        "label": "Visão do extrato",
+        "budget": "Orçamento do mês",
+        "cash": "Movimentações da conta",
+        "budgetHint": "Compra no mês da compra; parcelas mês a mês. Pagar a fatura não duplica o gasto.",
+        "cashHint": "Só movimentos da conta. Faturas em aberto são saídas previstas no vencimento.",
+        "inflows": "Entradas",
+        "outflows": "Saídas",
+        "budgetResult": "Resultado do orçamento",
+        "resultHint": "Receitas menos gastos, incluindo pendentes. Não é o saldo da conta.",
+        "invoice": "Fatura {card}",
+        "invoicePending": "Saída prevista · não paga",
+        "invoicePurchasesHint": "Compras que compõem a fatura. Consomem orçamento no mês da compra/parcela; o pagamento aparece uma vez nas movimentações da conta.",
+        "editPurchase": "Editar compra: {description}"
       }
     },
     "cards": {
@@ -526,7 +542,11 @@
         "amount": "Valor",
         "confirm": "Pagar {amount}"
       },
-      "sourceCard": "Cartão: {name}"
+      "sourceCard": "Cartão: {name}",
+      "statementPayment": {
+        "title": "Pagamento da fatura",
+        "unavailable": "Esta fatura está indisponível, sem valor em aberto ou já foi paga. Feche e atualize o extrato."
+      }
     },
     "planning": {
       "tabs": {
@@ -1076,7 +1096,7 @@
     },
     "orientation": {
       "home": "Visão do mês, com pendências incluídas. O saldo das contas considera apenas movimentos confirmados.",
-      "statement": "Confira os lançamentos do período selecionado. Receitas e despesas incluem pendentes; o resultado acumulado projeta o saldo até a data final.",
+      "statement": "Orçamento do mês mostra receitas, despesas e o resultado do orçamento. Movimentações da conta mostram entradas e saídas efetivas e previstas separadamente.",
       "accounts": "Saldos disponíveis nas contas e próximas faturas dos cartões. Previsões aparecem separadas.",
       "planning": "Defina limites para os gastos do mês e acompanhe o dinheiro reservado para suas metas.",
       "patrimony": "Visão geral do que você tem e deve, incluindo parcelas de compras já realizadas.",
@@ -1087,7 +1107,7 @@
       "advancedGroup": "Administração da carteira",
       "budget": "Limites e gastos por categoria no mês selecionado.",
       "goals": "Valores reservados e progresso das suas metas.",
-      "monthlyHint": "Inclui valores pendentes. Compras de cartão seguem o vencimento da fatura."
+      "monthlyHint": "Inclui valores pendentes. Compras de cartão contam no mês da compra; parcelas mês a mês, começando na compra. Pagamento da fatura não conta de novo."
     }
   },
   "errors": {

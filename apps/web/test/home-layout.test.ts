@@ -37,7 +37,7 @@ test("home layout: stored lists are read leniently, moves keep the rest in order
   assert.equal(homeInsightsQuery.safeParse({ month: "2026-13", months: "6", ahead: "3" }).success, false);
 });
 
-test("forecast: only dates after the horizon, cards on their due date, archived sources skipped", () => {
+test("forecast: only dates after the horizon, card budgets on purchase dates and cash on due dates, archived sources skipped", () => {
   const base = { endDate: null, accountId: "acc", creditCardId: null, frequency: "MONTHLY", startDate: "2026-01-05" };
   const card = { id: "card", closingDay: 10, dueDay: 20, paymentAccountId: "acc" };
   const active = new Set(["acc"]);
@@ -46,11 +46,12 @@ test("forecast: only dates after the horizon, cards on their due date, archived 
   assert.deepEqual(forecastEntries([salary], [], active, "2027-01-24", "2027-03-31").map((entry) => entry.date), ["2027-02-05", "2027-03-05"]);
   // Ends are respected.
   assert.equal(forecastEntries([{ ...salary, endDate: "2027-02-28" }], [], active, "2027-01-24", "2027-12-31").length, 1);
-  // A purchase on the 15th, after closing on the 10th, is due on the 20th of the next month; a due date after `until` is left out.
+  // A purchase on the 15th, after closing on the 10th, is due on the 20th of the next month; budget includes the purchase even when cash is due after `until`.
   const gym = { ...base, type: "EXPENSE" as const, amountMinor: 9000, accountId: null, creditCardId: "card", startDate: "2026-01-15" };
   assert.deepEqual(forecastEntries([gym], [card], active, "2027-01-24", "2027-04-30"), [
-    { type: "EXPENSE", amountMinor: 9000, date: "2027-03-20", affectsBalance: true },
-    { type: "EXPENSE", amountMinor: 9000, date: "2027-04-20", affectsBalance: true },
+    { type: "EXPENSE", amountMinor: 9000, date: "2027-02-15", cashDate: "2027-03-20", affectsBalance: true },
+    { type: "EXPENSE", amountMinor: 9000, date: "2027-03-15", cashDate: "2027-04-20", affectsBalance: true },
+    { type: "EXPENSE", amountMinor: 9000, date: "2027-04-15", cashDate: "2027-05-20", affectsBalance: true },
   ]);
   // Archived account or card (absent from the lists): nothing; card paid from an archived account: expense, no cash.
   assert.equal(forecastEntries([salary], [], new Set(), "2027-01-24", "2027-12-31").length, 0);

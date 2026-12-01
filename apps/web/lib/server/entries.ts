@@ -1,5 +1,5 @@
 import "server-only";
-import { selectStatementRows, selectStatementTotals, toEntrySummary } from "./entry-queries";
+import { selectStatementRows, selectStatementTotals, selectCashFlowInvoices, toEntrySummary } from "./entry-queries";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { accounts, creditCardInvoices, creditCards, recurrences, transactionLinks, transactions } from "@packages/shared/db/schema";
 import { propagateOccurrenceEdit } from "./recurrences";
@@ -108,9 +108,11 @@ export async function listEntries(userId: string, walletId: string, filter: Entr
     await requireRole(tx, walletId, userId, "view");
     const rows = await selectStatementRows(tx, walletId, filter);
     const [totals] = await selectStatementTotals(tx, walletId, filter);
+    const invoices = await selectCashFlowInvoices(tx, walletId, filter);
     return {
       entries: await toEntries(tx, rows),
-      summary: toEntrySummary(totals),
+      ...(filter.view === "CASH_FLOW" ? { invoices } : {}),
+      summary: toEntrySummary(totals, invoices.reduce((sum,row)=>sum+row.totalMinor,0)),
     };
   });
 }
@@ -119,7 +121,8 @@ export async function listEntries(userId: string, walletId: string, filter: Entr
 export async function listEntryRows(userId: string, walletId: string, filter: EntryFilter): Promise<CommandResult<EntryRows>> {
   return runCommand(async (tx) => {
     await requireRole(tx, walletId, userId, "view");
-    return { entries: await toEntries(tx, await selectStatementRows(tx, walletId, filter)) };
+    return { entries: await toEntries(tx, await selectStatementRows(tx, walletId, filter)),
+      ...(filter.view === "CASH_FLOW" ? { invoices: await selectCashFlowInvoices(tx,walletId,filter) } : {}) };
   });
 }
 
@@ -127,7 +130,8 @@ export async function getEntrySummary(userId: string, walletId: string, filter: 
   return runCommand(async (tx) => {
     await requireRole(tx, walletId, userId, "view");
     const [totals] = await selectStatementTotals(tx, walletId, filter);
-    return { summary: toEntrySummary(totals) };
+    const invoices = await selectCashFlowInvoices(tx,walletId,filter);
+    return { summary: toEntrySummary(totals,invoices.reduce((sum,row)=>sum+row.totalMinor,0)) };
   });
 }
 

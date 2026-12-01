@@ -6,7 +6,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { eq } from "drizzle-orm";
 import { accounts, creditCards, creditCardInvoices, transactions, wallets } from "@packages/shared/db/schema";
 import { entrySummarySchema, type EntryFilter } from "@packages/shared/transactions";
-import { selectStatementRows, selectStatementTotals, toEntrySummary } from "../lib/server/entry-queries";
+import { selectCashFlowInvoices, selectStatementRows, selectStatementTotals, toEntrySummary } from "../lib/server/entry-queries";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -52,12 +52,16 @@ test("statement totals execute on PostgreSQL with the real migrated schema", asy
     assert.equal(october.confirmedBalanceMinor, 16000);
     assert.equal(october.accumulatedPendingMinor, 500);
     assert.equal(october.accumulatedBalanceMinor, 16500);
-    assert.equal(october.expenseMinor, 1000);
+    assert.equal(october.expenseMinor, 4000);
     const november = { from: "2026-11-01", to: "2026-11-30" };
     assert.equal((await totals(november)).accumulatedBalanceMinor, 13500);
-    assert.equal((await totals(november)).expenseMinor, 3000);
+    assert.equal((await totals(november)).expenseMinor, 0);
+    const projected = await selectCashFlowInvoices(db,walletId,{...november,view:"CASH_FLOW"});
+    assert.deepEqual(projected.map(row=>[row.id,row.totalMinor,row.dueDate]),[[id(21),3000,"2026-11-05"]]);
+    assert.equal((await selectCashFlowInvoices(db,id(2),{...november,view:"CASH_FLOW"})).length,0);
+    assert.equal((await selectCashFlowInvoices(db,walletId,{...november,view:"CASH_FLOW",accountId:id(11)})).length,0);
     const rows = await selectStatementRows(db, walletId, november);
-    assert.deepEqual(rows.map(row => [row.id, row.statementDate]), [[id(35), "2026-11-05"]]);
+    assert.deepEqual(rows.map(row => [row.id, row.statementDate]), []);
     for (const extra of [{ q: "no matching entry" }, { categoryId: id(99) }, { tagId: id(99) }]) {
       assert.equal((await selectStatementRows(db, walletId, { ...november, ...extra })).length, 0);
       const filtered = await totals({ ...november, ...extra });
@@ -75,10 +79,23 @@ test("statement totals execute on PostgreSQL with the real migrated schema", asy
     await db.update(creditCardInvoices).set({ status: "PAID", paymentTransactionId: id(37) }).where(eq(creditCardInvoices.id, id(21)));
     assert.equal((await totals(november)).accumulatedBalanceMinor, 13500);
     assert.equal((await totals()).accumulatedBalanceMinor, 13500);
+    assert.equal((await selectCashFlowInvoices(db,walletId,{...november,view:"CASH_FLOW"})).length,0);
+    assert.equal((await totals()).expenseMinor,4000);
+    const paidCash = await selectStatementRows(db,walletId,{...filter,view:"CASH_FLOW"});
+    assert.ok(paidCash.some(row=>row.id===id(37)));
+    assert.ok(!paidCash.some(row=>row.type==="CREDIT_CARD_PURCHASE"));
     await db.update(transactions).set({ archivedAt: new Date() }).where(eq(transactions.id, id(37)));
     await db.update(transactions).set({ status: "PENDING" }).where(eq(transactions.id, id(35)));
     await db.update(creditCardInvoices).set({ status: "OPEN", paymentTransactionId: null }).where(eq(creditCardInvoices.id, id(21)));
     assert.equal((await totals(november)).accumulatedBalanceMinor, 13500);
     assert.equal((await totals()).accumulatedBalanceMinor, 16500);
+    await db.insert(transactions).values([
+      {...common,id:id(38),accountId:id(10),type:"ADJUSTMENT",status:"PAID",amountMinor:500},
+      {...common,id:id(39),accountId:id(10),type:"ADJUSTMENT",status:"PAID",amountMinor:-200},
+    ]);
+    const [cashTotals] = await selectStatementTotals(db,walletId,{...filter,view:"CASH_FLOW"});
+    assert.equal(Number(cashTotals.incomeMinor),500);
+    assert.equal(Number(cashTotals.expenseMinor),1200);
+    assert.equal((await totals()).expenseMinor,4000);
   } finally { await pg.close(); }
 });

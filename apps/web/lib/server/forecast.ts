@@ -31,8 +31,10 @@ export interface ForecastCard {
 export interface ForecastEntry {
   type: "INCOME" | "EXPENSE";
   amountMinor: number;
-  /** When it counts as income or expense: its date, or the card invoice's due date. */
+  /** When it consumes budget: the purchase or scheduled occurrence date. */
   date: string;
+  /** Card cash is projected on the invoice due date, separately from budget consumption. */
+  cashDate?: string;
   /** Whether it moves the projected balance: only through active accounts, like the Statement. */
   affectsBalance: boolean;
 }
@@ -55,10 +57,9 @@ export function forecastEntries(
     for (const date of occurrenceDatesInRange(row.startDate, row.frequency as Frequency, addDays(after, 1), until, row.endDate)) {
       if (row.id && existingOccurrences.has(`${row.id}:${date}`)) continue;
       if (card) {
-        // Card purchases count on their invoice's due date, which can fall after `until`.
+        // Budget and cash can belong to different months; cash may fall after `until`.
         const due = invoiceForDate(date, card.closingDay, card.dueDay).dueDate;
-        if (due > until) continue;
-        entries.push({ type: "EXPENSE", amountMinor: row.amountMinor, date: due, affectsBalance: activeAccountIds.has(card.paymentAccountId) });
+        entries.push({ type: "EXPENSE", amountMinor: row.amountMinor, date, cashDate: due, affectsBalance: activeAccountIds.has(card.paymentAccountId) });
       } else {
         entries.push({ type: row.type, amountMinor: row.amountMinor, date, affectsBalance: true });
       }
