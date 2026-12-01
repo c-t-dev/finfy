@@ -326,3 +326,9 @@ Candidato isolado sobre v0.4.1: 16 testes shared + 60 web (76) aprovados; typech
 ## 2026-12-01 — Validação do candidato de orçamento e caixa
 
 Candidato isolado a partir de main: 87 testes passaram (16 compartilhados e 71 web), tipos, 1002 chaves por idioma, OpenAPI e build Next.js 16.4.6 aprovados. Inclui orçamento por compra/parcela, projeção única por fatura, pagamento com confirmação e edição das compras no Extrato. O teste de carregamento progressivo passou a esperar o resultado do orçamento. Build e tipos executados fora do sandbox para acessar o cache nativo do SWC. Sem migração de banco.
+
+## 2026-12-01 — Extrato aguarda recorrências
+
+Regressão cobre preparação pendente, troca de mês, falha e nova tentativa. Lista e totais só são consultados após concluir a preparação, mantendo carregamento independente em seguida.
+
+Validação do candidato de publicação: 88 testes (16 compartilhados e 72 web), tipos, traduções, OpenAPI e build Next.js 16.4.6 passaram. Sem migração de banco.

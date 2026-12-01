@@ -32,6 +32,7 @@ import { EntryInvoicePaymentDialog, InvoiceCashRow } from "../invoice-payment";
 import { PurchaseDialog } from "../cards-ui";
 
 const ALL = "all";
+const ignoreCreatedOccurrences = () => {};
 export const RECURRENCES_PATH = `${APP_ROUTES.find((route) => route.key === "statement")!.path}/recurrences`;
 
 export function StatementScreen() {
@@ -126,10 +127,12 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
   if (!cashView && categoryFilter !== ALL) params.set("categoryId", categoryFilter);
   if (!cashView && tagFilter !== ALL) params.set("tagId", tagFilter);
   if (query) params.set("q", query);
-  const list = useResource<EntryRows>(`/api/wallets/${wallet.id}/transactions/entries?${params}`);
-  const totals = useResource<EntrySummaryResponse>(`/api/wallets/${wallet.id}/transactions/summary?${params}`);
+  // Read only after every recurrence batch has committed for this period.
+  const recurrenceRefresh = useRecurrenceRefresh(wallet.id, ignoreCreatedOccurrences, {from, to});
+  const prepared = recurrenceRefresh.status === "ready";
+  const list = useResource<EntryRows>(prepared ? `/api/wallets/${wallet.id}/transactions/entries?${params}` : null);
+  const totals = useResource<EntrySummaryResponse>(prepared ? `/api/wallets/${wallet.id}/transactions/summary?${params}` : null);
   const reloadStatement = React.useCallback(() => { list.reload(); totals.reload(); }, [list.reload, totals.reload]);
-  const recurrenceRefresh = useRecurrenceRefresh(wallet.id, reloadStatement, {from, to});
   const { Link } = useAppNavigation();
 
   const refresh = () => {

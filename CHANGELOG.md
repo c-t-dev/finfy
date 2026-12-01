@@ -11,6 +11,10 @@ Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publi
 - Compras podem ser editadas na fatura expandida e no orçamento, com atualização dos totais.
 - Sem migração de banco.
 
+## Correção do carregamento do Extrato — 2026-12-01
+
+- Ao trocar de período, aguarda a preparação das recorrências antes de consultar lista e totais, evitando valores parciais. Falhas permitem nova tentativa.
+
 ## Não publicado
 
 ### Melhorias

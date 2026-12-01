@@ -40,7 +40,7 @@ test("data pages render independent responses and isolate loading and failures",
   const rows = { entries: [entry] };
   const summary = { summary: { incomeMinor: 12345, expenseMinor: 0, pendingIncomeMinor: 500,
     pendingExpenseMinor: 0, accumulatedBalanceMinor: 12845, confirmedBalanceMinor: 12345, accumulatedPendingMinor: 500 } };
-  async function mount(Screen: typeof HomeScreen, request: ApiRequest) {
+  async function mount(Screen: typeof HomeScreen, request: ApiRequest, mockRefresh = true) {
     const unused = async () => ({ ok: false as const, error: "unavailable" as WalletError });
     const container = document.createElement("div");
     document.body.append(container);
@@ -50,7 +50,7 @@ test("data pages render independent responses and isolate loading and failures",
         initialCurrentId: wallet.id, onCurrentChange: () => {}, children:
         h(AppNavigationProvider, { pathname: "/app", Link: ({ href, children }) => h("a", { href }, children), children:
           h(AccountClientProvider, { client: { list: () => new Promise<never>(() => {}), create: unused, update: unused, archive: unused, restore: unused }, children:
-            h(ApiProvider, { request: ((method, url, body) => method === "POST" && url.endsWith("/recurrences/refresh")
+            h(ApiProvider, { request: ((method, url, body) => mockRefresh && method === "POST" && url.endsWith("/recurrences/refresh")
               ? Promise.resolve({ok: true, value: {created: 0}}) : request(method, url, body)) as ApiRequest, children: h(Screen) }) }) }) }) })));
     return { container, close: async () => { await act(async () => root.unmount()); container.remove(); } };
   }
@@ -83,6 +83,40 @@ test("data pages render independent responses and isolate loading and failures",
       const monthlyRequestsBeforeReset = urls.filter(url => url.includes("from=2026-11-01&to=2026-11-30")).length;
       await act(async () => button(messages.app.entries.period.month).click());
       assert.equal(urls.filter(url => url.includes("from=2026-11-01&to=2026-11-30")).length - monthlyRequestsBeforeReset, 2);
+    } finally { await screen.close(); }
+  });
+  await t.test("Statement waits for recurrence preparation before reading a new month", async () => {
+    const pending: ((value: unknown) => void)[] = [];
+    const reads: string[] = [];
+    const request = ((method, url) => {
+      if (method === "POST") return new Promise<unknown>(resolve => pending.push(resolve));
+      if (url.includes("/transactions/")) {
+        reads.push(url);
+        return Promise.resolve({ok: true, value: url.includes("/summary?") ? summary : rows});
+      }
+      return new Promise(() => {});
+    }) as ApiRequest;
+    const screen = await mount(StatementScreen, request, false);
+    const finish = async () => {
+      while (pending.length) await act(async () => pending.shift()!({ok: true, value: {created: 1}}));
+    };
+    try {
+      assert.equal(reads.length, 0);
+      assert.ok(!screen.container.textContent?.includes(entry.description));
+      await finish();
+      assert.equal(reads.length, 2);
+      assert.ok(screen.container.textContent?.includes(entry.description));
+      await act(async () => screen.container.querySelector<HTMLButtonElement>(`button[aria-label="${messages.app.entries.nextMonth}"]`)!.click());
+      assert.equal(reads.length, 2);
+      assert.ok(!screen.container.textContent?.includes(entry.description));
+      await act(async () => pending.shift()!({ok: false, error: "unavailable"}));
+      assert.equal(reads.length, 2);
+      const retry = [...screen.container.querySelectorAll("button")].find(button => button.textContent === messages.app.entries.retry);
+      assert.ok(retry);
+      await act(async () => retry.click());
+      await finish();
+      assert.equal(reads.length, 4);
+      assert.ok(screen.container.textContent?.includes(entry.description));
     } finally { await screen.close(); }
   });
   await t.test("Date picker selects a leap day and returns focus to its trigger", async () => {
@@ -155,6 +189,7 @@ test("data pages render independent responses and isolate loading and failures",
         const pending = { summary: Promise.withResolvers<unknown>(), entries: Promise.withResolvers<unknown>() };
         const calls = { summary: 0, entries: 0 };
         const request = ((_method, url) => {
+          if (url.endsWith("/recurrences/refresh")) return Promise.resolve({ok: true, value: {created: 0}});
           if (url.includes("/transactions/summary?")) {
             calls.summary++;
             return calls.summary === 1 ? pending.summary.promise : Promise.resolve({ ok: true, value: summary });

@@ -28,3 +28,7 @@ Sem migração de esquema nem regravação de transações. As datas mensais das
 Projeções de recorrências na Home também separam `date` (orçamento) de `cashDate` (vencimento do cartão). Uma compra pode consumir orçamento no último mês visível e ter saída de caixa prevista depois do intervalo.
 
 Substitui a parte de competência de compras da 0016; títulos de faturas continuam pelo vencimento e referências internas pelo ciclo de fechamento. Complementa as decisões 0018 e 0023.
+
+## Carregamento do período (2026-12-01)
+
+Ao trocar o mês ou período, o Extrato aguarda todas as etapas de geração das recorrências antes de consultar lista e totais. Durante a preparação mostra carregamento; falhas oferecem nova tentativa. Depois, lista e totais carregam de forma independente. Isso evita mostrar primeiro apenas faturas existentes e valores parciais.
