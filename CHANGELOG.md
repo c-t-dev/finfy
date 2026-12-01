@@ -10,6 +10,23 @@ Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publi
 
 - Preparação local do OTP por e-mail com modelos em português e inglês, transporte de teste em memória e processamento de fila com reenvio limitado, expiração e limpeza dos códigos. O envio real e a exigência de verificação continuam desativados.
 
+## v0.4.1 — 2026-12-01
+
+### Segurança
+
+- Next.js atualizado de 16.4.3 para 16.4.6, incluindo as correções de segurança publicadas em novembro.
+- Lockfile atualizado para as versões correspondentes de `next`, `@next/env` e compiladores SWC.
+
+### Compatibilidade
+
+- Hotfix sobre a v0.4.0, sem novas funcionalidades ou migração de banco.
+
+
+### Validação
+
+- 73 testes aprovados; tipos, traduções, OpenAPI e build de produção aprovados.
+- Auditoria de dependências de produção sem vulnerabilidades publicadas; build sem o aviso anterior de segurança do Next.
+
 ## v0.4.0 — 2026-12-01
 
 ### Melhorias

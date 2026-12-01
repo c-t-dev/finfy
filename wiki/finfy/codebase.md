@@ -533,3 +533,7 @@ Production email delivery and mandatory verification remain disabled (EMAIL_DELI
 - mail-outbox.test.ts exercises the real migrated database and worker with a local transport and synthetic OTP HMAC. It covers bilingual rendering, verification, expiry/replacement, retry limits, ambiguous delivery, concurrent workers, rollback, timeout and production guards. No actual provider delivery is validated.
 
 Run local tests from the root with pnpm.cmd --filter web exec tsx --test test/mail-outbox.test.ts. No sender configuration is needed.
+
+## Security maintenance — 2026-12-01
+
+Production hotfix v0.4.1 updates Next.js from 16.4.3 to 16.4.6 and its matching lockfile dependencies. This includes the November security fixes documented at https://nextjs.org/blog/november-2026-security-release. No application behavior or database schema change.

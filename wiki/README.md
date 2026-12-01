@@ -129,3 +129,5 @@ Preparação local do envio OTP: modelos bilíngues, transporte em memória e pr
 Planos e agentes externos, com acesso de leitura ou de leitura e criação de lançamentos: [decisão 0029](decisoes/0029-planos-e-integracoes-de-agentes.md) e [guia da API](finfy/agent-integrations.md).
 
 Envio SMTP no próprio Finfy: [decisão 0031](decisoes/0031-smtp-no-finfy.md).
+
+Hotfix de segurança v0.4.1: Next.js 16.4.6. Referências em [codebase](finfy/codebase.md) e [histórico de testes](testes/historico-de-testes.md).

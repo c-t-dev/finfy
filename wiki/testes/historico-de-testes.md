@@ -314,3 +314,7 @@ Os 16 testes de `statement-progressive.test.ts` passaram, incluindo período per
 Versão montada sobre a main, sem planos, agentes ou SMTP da branch de desenvolvimento. Mantida a edição de término já publicada. Layout e recorrências futuros integram a mesma entrega; sem migração de esquema.
 
 Candidato isolado: 16 testes shared + 57 web aprovados; typecheck, 980 chaves por idioma, OpenAPI e build aprovados. Next 16.4.3 emitiu aviso de vulnerabilidade conhecida; atualização pendente.
+
+## 2026-12-01 — hotfix de segurança v0.4.1
+
+Next 16.4.3 atualizado para 16.4.6 sobre a v0.4.0. Passaram 16 testes shared e 57 web (73 no total), tipos, mensagens (980 chaves por idioma), OpenAPI e build de produção. Auditoria pnpm de dependências de produção: zero vulnerabilidades publicadas. Build não repetiu o aviso anterior de segurança. Sem alteração de esquema ou acesso ao banco de produção.
