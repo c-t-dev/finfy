@@ -352,6 +352,8 @@
       "transferFromTo": "{from} → {to}",
       "installment": "{number}/{total}",
       "allAccounts": "All accounts",
+      "filters": "Filters",
+      "listLabel": "Statement entries",
       "allCategories": "All categories",
       "search": "Search description",
       "previousMonth": "Previous month",
@@ -868,6 +870,8 @@
       "never": "Doesn't repeat",
       "until": "Until (optional)",
       "makeRecurring": "Repeat this entry",
+      "editSeries": "Edit repetition",
+      "seriesHint": "This entry belongs to a repeating series. The actions below change the series; unsaved changes to this entry will be discarded.",
       "recurringBadge": "Repeats",
       "frequencies": {
         "DAILY": "Every day",
@@ -879,7 +883,7 @@
         "SEMIANNUAL": "Every 6 months",
         "YEARLY": "Every year"
       },
-      "horizonNote": "Entries are created up to 90 days ahead, as pending. Mark each one as paid when it happens.",
+      "horizonNote": "Pending entries are created for the next 90 days and for the months you view in the statement. Mark each one as paid when it happens.",
       "form": {
         "editTitle": "Edit recurrence",
         "editHint": "Changes apply from today: future pending entries are updated, paid and past ones stay.",

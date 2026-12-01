@@ -11,3 +11,9 @@ Teste manual em localhost com dados sintéticos `[TESTE]`, sem alterar lançamen
 - Tipos, 16 testes compartilhados, 46 testes web, 998 chaves de tradução por idioma e OpenAPI passaram.
 
 O formulário usa as traduções existentes em português e inglês. A API já aceita `endDate: null`; não há migração. A janela de geração de ocorrências continua em 90 dias, mesmo para uma série sem término.
+
+## Publicação
+
+Correção publicada na produção da Vercel em 2026-11-27, commit `77f5dd7`, status `READY`. Build local e build remoto concluídos. Após publicar, `/api/health` respondeu HTTP 200 com aplicação e banco saudáveis; a página de login respondeu HTTP 200. A consulta inicial de logs de erro do novo deploy não retornou registros. A validação funcional autenticada foi feita em localhost com dados sintéticos.
+
+Pendência separada: o build local do Next.js exibiu aviso de vulnerabilidade da versão instalada. O aviso não foi investigado nesta alteração de formulário; nenhuma dependência foi atualizada neste deploy.

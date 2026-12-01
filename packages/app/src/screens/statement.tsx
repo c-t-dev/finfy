@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowLeftRightIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CreditCardIcon, PlusIcon, RepeatIcon, SearchIcon } from "lucide-react";
+import { ArrowLeftRightIcon, CalendarRangeIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CreditCardIcon, FilterIcon, PlusIcon, RepeatIcon, SearchIcon } from "lucide-react";
 import { Button } from "@packages/ui/components/button";
 import { DatePicker } from "@packages/ui/components/date-picker";
 import { Label } from "@packages/ui/components/label";
 import { Input } from "@packages/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@packages/ui/components/select";
-import { LoadingList, LoadingSummary } from "../loading";
+import { LoadingList, LoadingSummary, ResourceFeedback } from "../loading";
 import { cn } from "@packages/ui/lib/utils";
 import type { Account } from "@packages/shared/accounts";
 import type { Card } from "@packages/shared/cards";
@@ -26,18 +26,19 @@ import type { Tag } from "@packages/shared/tags";
 import { useFormatter, useLocale, useTranslations } from "../i18n";
 import { todayIso, useMoney } from "../money";
 import { useWallets } from "../wallets";
+import { WalletSwitcher } from "../wallet-ui";
 
 const ALL = "all";
 export const RECURRENCES_PATH = `${APP_ROUTES.find((route) => route.key === "statement")!.path}/recurrences`;
 
 export function StatementScreen() {
   const t = useTranslations("app");
-  const orientation = useTranslations("app.orientation");
+
   const { current } = useWallets();
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      <div className="space-y-1"><h1 className="text-2xl font-semibold">{t("nav.statement")}</h1>
-        <p className="max-w-xl text-[13px] text-muted-foreground">{orientation("statement")}</p></div>
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col gap-2">
+      <div className="flex shrink-0 items-center justify-between gap-3"><h1 className="text-xl font-semibold md:text-2xl">{t("nav.statement")}</h1>
+        <div className="min-w-0 md:hidden"><WalletSwitcher compact /></div></div>
       {current ? (
         <WalletStatement key={current.id} wallet={current} />
       ) : (
@@ -94,6 +95,7 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
   const [customRange, setCustomRange] = React.useState<{ from: string; to: string } | null>(null);
   const [rangeOpen, setRangeOpen] = React.useState(false);
   const [rangeError, setRangeError] = React.useState(false);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
   const changeMonth = (next: string) => { setMonth(next); setCustomRange(null); setRangeOpen(false); };
   const [accountFilter, setAccountFilter] = React.useState(ALL);
   const [categoryFilter, setCategoryFilter] = React.useState(ALL);
@@ -120,7 +122,7 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
   const list = useResource<EntryRows>(`/api/wallets/${wallet.id}/transactions/entries?${params}`);
   const totals = useResource<EntrySummaryResponse>(`/api/wallets/${wallet.id}/transactions/summary?${params}`);
   const reloadStatement = React.useCallback(() => { list.reload(); totals.reload(); }, [list.reload, totals.reload]);
-  useRecurrenceRefresh(wallet.id, reloadStatement);
+  const recurrenceRefresh = useRecurrenceRefresh(wallet.id, reloadStatement, {from, to});
   const { Link } = useAppNavigation();
 
   const refresh = () => {
@@ -149,7 +151,8 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
   const summary = totals.state.status === "ready" ? totals.state.value.summary : null;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex min-h-0 flex-1 flex-col gap-2">
+      <div data-slot="statement-controls" className="relative z-10 flex shrink-0 flex-col gap-2 rounded-xl pb-2 shadow-[0_8px_12px_-10px_rgba(0,0,0,0.3)] dark:shadow-[0_8px_12px_-10px_rgba(0,0,0,0.65)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon-sm" aria-label={t("previousMonth")} onClick={() => changeMonth(addMonths(month, -1))}>
@@ -166,20 +169,21 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button ref={rangeButton} variant="secondary" size="sm" aria-expanded={rangeOpen} aria-controls="statement-period" onClick={() => { setRangeOpen(!rangeOpen); setRangeError(false); }}>{t("period.custom")}</Button>
+          <Button ref={rangeButton} variant="secondary" size="icon-sm" title={t("period.custom")} aria-expanded={rangeOpen} aria-controls="statement-period" onClick={() => { setRangeOpen(!rangeOpen); setRangeError(false); }}><CalendarRangeIcon /><span className="sr-only">{t("period.custom")}</span></Button>
           <Link
             href={RECURRENCES_PATH}
             className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-foreground/80 outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/40"
           >
             <RepeatIcon className="size-4" aria-hidden />
-            {recurrencesT("open")}
+            <span className="sr-only">{recurrencesT("open")}</span>
           </Link>
           {canEdit && accounts && accounts.length > 0 && (
-            <Button onClick={() => setEditing({ mode: "create" })}>
+            <Button size="icon-sm" title={t("new")} onClick={() => setEditing({ mode: "create" })}>
               <PlusIcon />
-              {t("new")}
+              <span className="sr-only">{t("new")}</span>
             </Button>
           )}
+          <Button type="button" variant="secondary" size="icon-sm" aria-label={t("filters")} title={t("filters")} aria-expanded={filtersOpen} aria-controls="statement-filters" onClick={() => setFiltersOpen(value => !value)}><FilterIcon /></Button>
         </div>
       </div>
 
@@ -220,7 +224,7 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
         </div>
       )}
 
-      <div className={cn("grid gap-2", tags.tags.length ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
+      <div id="statement-filters" className={cn("gap-2", filtersOpen ? "grid grid-cols-2" : "hidden", tags.tags.length ? "md:grid-cols-4" : "md:grid-cols-3")}>
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("search")} aria-label={t("search")} className="pl-8" />
@@ -258,7 +262,9 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
 
       {!canEdit && <p className="text-[12px] text-muted-foreground">{t("readOnly")}</p>}
       {canEdit && accounts && accounts.length === 0 && <p className="text-[13px] text-muted-foreground">{t("noAccounts")}</p>}
+      </div>
 
+      <div data-slot="statement-list" role="region" aria-label={t("listLabel")} tabIndex={0} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-3 pr-1 focus-visible:outline-2 focus-visible:outline-ring">
       {list.state.status === "loading" && <LoadingList rows={5} />}
       {list.state.status === "error" && (
         <div className="flex items-center gap-3 text-[13px] text-destructive">
@@ -268,7 +274,8 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
           </Button>
         </div>
       )}
-      {list.state.status === "ready" && groups.length === 0 && (
+      {(recurrenceRefresh.status === "error" || (list.state.status === "ready" && groups.length === 0 && recurrenceRefresh.status === "loading")) && <ResourceFeedback state={recurrenceRefresh} reload={recurrenceRefresh.reload} />}
+      {list.state.status === "ready" && groups.length === 0 && recurrenceRefresh.status === "ready" && (
         <div className="rounded-xl border border-dashed border-border bg-card/50 px-6 py-10 text-center">
           <p className="text-[13px] font-medium">{t("empty")}</p>
           {canEdit && <p className="mt-1 text-[12px] text-muted-foreground">{t("emptyHint")}</p>}
@@ -295,6 +302,7 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
           </ul>
         </div>
       ))}
+      </div>
 
       {accounts && (
         <EntryDialog
@@ -322,18 +330,18 @@ export function isEditable(entry: Entry): boolean {
 
 function SummaryCard({ label, value, tone, hint }: { label: string; value: string; tone: "positive" | "negative" | "neutral"; hint?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-card px-3 py-2.5">
-      <div className="text-[11px] font-medium uppercase text-muted-foreground">{label}</div>
+    <div className="min-w-0 rounded-xl border border-border bg-card px-2 py-1.5">
+      <div className="truncate text-[10px] font-medium uppercase text-muted-foreground">{label}</div>
       <div
         className={cn(
-          "truncate text-[15px] font-semibold tabular-nums",
+          "truncate text-[13px] font-semibold tabular-nums",
           tone === "positive" && "text-[#248a3d] dark:text-[#30d158]",
           tone === "negative" && "text-destructive",
         )}
       >
         {value}
       </div>
-      {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
+      {hint && <div title={hint} className="truncate text-[10px] text-muted-foreground">{hint}</div>}
     </div>
   );
 }

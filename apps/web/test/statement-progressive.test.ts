@@ -50,7 +50,8 @@ test("data pages render independent responses and isolate loading and failures",
         initialCurrentId: wallet.id, onCurrentChange: () => {}, children:
         h(AppNavigationProvider, { pathname: "/app", Link: ({ href, children }) => h("a", { href }, children), children:
           h(AccountClientProvider, { client: { list: () => new Promise<never>(() => {}), create: unused, update: unused, archive: unused, restore: unused }, children:
-            h(ApiProvider, { request, children: h(Screen) }) }) }) }) })));
+            h(ApiProvider, { request: ((method, url, body) => method === "POST" && url.endsWith("/recurrences/refresh")
+              ? Promise.resolve({ok: true, value: {created: 0}}) : request(method, url, body)) as ApiRequest, children: h(Screen) }) }) }) }) })));
     return { container, close: async () => { await act(async () => root.unmount()); container.remove(); } };
   }
   await t.test("Statement applies cross-month and single-day ranges, rejects reversed dates, and returns to months", async () => {

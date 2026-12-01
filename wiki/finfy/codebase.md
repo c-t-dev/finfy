@@ -1,6 +1,6 @@
 # finfy — Codebase
 
-> Last updated: 2026-11-10
+> Last updated: 2026-12-01
 
 How the code is organized and how to run it. The reasons behind each choice are in the decisions: [0008](../decisoes/0008-linguagem-visual.md) (UI), [0009](../decisoes/0009-react-tauri-capacitor.md) (clients), [0010](../decisoes/0010-nextjs-na-vercel.md) (Next.js on Vercel, Drizzle), [0011](../decisoes/0011-traducoes.md) (translations).
 
@@ -63,7 +63,7 @@ Run from the repo root (Windows PowerShell: use `pnpm.cmd`).
 | `pnpm check:messages` | Fails if `en` and `pt-BR` do not have the same keys |
 | `pnpm openapi` | Rewrites `apps/web/openapi.json` from `apps/web/lib/openapi.ts` |
 | `pnpm check:openapi` | Fails if `apps/web/openapi.json` is out of date |
-| `pnpm db:up` | Local Postgres 17 with `wal_level=logical` (Docker, `docker-compose.yml`) |
+| `pnpm db:up` | Local Postgres 18 with `wal_level=logical`, bound to loopback (Docker, `docker-compose.yml`); old Postgres 17 volume retained for rollback |
 | `pnpm db:generate` | Generate a migration from the schema (`packages/shared/drizzle`) |
 | `pnpm db:migrate` | Apply migrations to `DATABASE_URL` (default: the local Docker database) |
 
@@ -243,7 +243,7 @@ Implements [0019](../decisoes/0019-inicio-personalizavel.md). Shared: `@packages
 - **Layout:** `home_layouts` row per user and wallet (not synced, not audited, so it skips `recordMutation` on purpose). It stores the visible blocks in order; everything else is hidden. Reading drops unknown keys and repeats, so an older app never breaks on a newer layout. `widgets: null` deletes the row (back to the default).
 - **Saving:** the screen applies changes at once and posts the latest list 400 ms after the last change; a pending save is sent when the screen closes. A failed save shows an inline error and keeps the local state.
 - **Insights:** one `selectStatementTotals` per month, so the charts always match the Statement of that month: `months` up to the client's current month plus `ahead` projected (default 3). `projectedMinor` = confirmed + accumulated pending at the month's last day. The cash-flow chart shows the projected months too: paid plus pending plus forecast, lighter bars, tooltip "projected"; its period result counts only up to the current month.
-- **Forecast:** `lib/server/forecast.ts` (`forecastEntries`, pure, tested) simulates active recurrences after the 90-day horizon (server UTC today + `RECURRENCE_HORIZON_DAYS`, the same one the top-up uses) with `occurrenceDates`; card ones on `invoiceForDate(...).dueDate`, moving cash only when the payment account is active. Nothing is saved. They fill `forecastIncomeMinor`/`forecastExpenseMinor` and add to `projectedMinor` cumulatively.
+- **Forecast:** `lib/server/forecast.ts` (`forecastEntries`, pure, tested) simulates active recurrences after the 90-day horizon with `occurrenceDatesInRange`. It excludes dates with a stored occurrence (including archived/canceled rows), since visiting a future statement month can already materialize them. Card ones count on `invoiceForDate(...).dueDate`, moving cash only when the payment account is active. Simulations fill `forecastIncomeMinor`/`forecastExpenseMinor` and add to `projectedMinor` cumulatively.
 - **Charts:** reload in place (`refreshKey`) when the Home saves or deletes an entry. Money stays in minor units; `useMoney().compact` formats axis labels only. Animations are off with reduced motion.
 - **New block:** add the key to `HOME_WIDGETS` and `DEFAULT_WIDGET_SIZE`, render it in `WalletHome`, add `app.home.widgets.<key>` to both message files. Never rename or reuse a key.
 - Checked on 2026-10-26 with synthetic accounts on the local Docker database: insights matched the Statement (balance, pending projection, card rules), duplicate keys and wrong `months` refused, missing `Origin` 403, foreign wallet 404, layout absent from the activity feed; headless Chrome screenshots of edit mode, reload and phone width. In headless Chrome, Recharts animations sometimes stalled mid-way; with reduced motion the charts were complete.
@@ -280,7 +280,7 @@ Server: `apps/web/lib/server/recurrences.ts`. Shared: `@packages/shared/recurren
 
 - **Occurrences are real entries**, `PENDING`, with ID `deterministicId("occurrence", recurrenceId, date)` and `recurrence_id` + `occurrence_date` (unique). They count in no balance until marked paid. Card recurrences create `CREDIT_CARD_PURCHASE` occurrences on their date's invoice and skip paid invoices.
 - **Dates:** `nthDate` steps days (daily, weekly, biweekly) or months (monthly … yearly) from the start, keeping the start's day clamped to shorter months, so a February never shifts the following months.
-- **Horizon:** 90 days. Created up to it on create and edit; `POST /recurrences/refresh` tops up from today when the Statement or Home opens. An existing row for a date (even one a user deleted) is never recreated.
+- **Horizon:** 90 days initially. `POST /recurrences/refresh` accepts `{ mutationId, month?: "YYYY-MM" }`: omission fills the rolling horizon; a month fills that statement month, even beyond it, and considers the previous purchase month for card bills. Statement navigation refreshes the baseline and intervening months so accumulated balances remain complete, including custom date ranges. Existing dates (including user-deleted occurrences) are never recreated. Row locks serialize refreshes, and the normal mutation/audit path records newly generated pending entries. Future materialized months remain editable and respect subsequent schedule changes. The UI offers retry on refresh failure.
 - **From an existing entry** (`fromEntryId`, "Repeat this entry" when editing): the entry becomes the first occurrence; no copy is created (Minhas Economias bug 2).
 - **Editing** applies from today: pending occurrences still on the schedule take the new values in place, others are archived, missing dates are created. Past and paid ones stay. Amount, source and frequency need the latest version; description, category and end date are last-write-wins.
 - **Ending** archives the recurrence and its pending occurrences from today.
@@ -438,6 +438,16 @@ Statement summary includes `accumulatedBalanceMinor` = `confirmedBalanceMinor` +
 Statement headline cards include pending entries: income is `incomeMinor + pendingIncomeMinor`; expense is `expenseMinor + pendingExpenseMinor`. Card purchases are already included in `expenseMinor` by invoice due date and are never added twice. Pending hints identify an included portion. Monthly filters apply as before; the API contract is unchanged; Home now uses the same pending-inclusive monthly display (2026-10-27).
 
 ## Local production snapshot (2026-10-27)
+
+### Refreshed snapshot (2026-12-01)
+
+At the owner's request, production was read only and streamed directly from `pg_dump` to a separate local staging database, then restored and checked before switching the app database. Production runs PostgreSQL 18; Docker Compose now uses PostgreSQL 18 with the `db-data-pg18` volume and loopback port 5432. The former PostgreSQL 17 volume `finfy_db-data` remains untouched as the backup of the previous local data. Do not mount that old data directory in PostgreSQL 18. The empty initial PostgreSQL 18 database was retained as `finfy_backup_20261201`; the actual prior local data is in the PostgreSQL 17 volume.
+
+Core counts matched before and after restoration and after applying the development branch's pending local migrations (7 to 10): 1 user, 2 wallets, 5 accounts, 209 transactions and 16 recurrences. Publications and subscriptions were excluded. No production writes, production migrations, password changes, pepper retrieval or full environment export were performed. Local authentication with the copied credentials was not tested. No database dump, copied personal data or credentials were written to repository files. `/api/health` returned HTTP 200 with database `ok`.
+
+### Previous snapshot
+
+After the 2026-12-01 refresh, the owner explicitly requested a local password reset. The sole imported local account was rehashed with the existing local pepper using the application's Argon2id/HMAC implementation. Credential replacement, local lockout clearing, session revocation and the account security event were committed atomically. The supplied development-only password was accepted by this one-off local administrative reset; global password validation was not changed. The login API returned HTTP 200 with `next: app` using the configured `http://localhost:3000` origin. Do not store the password in the wiki or repository. Production credentials were not accessed or changed.
 
 At the owner's explicit request, a read-only logical production dump was restored into a separate local PostgreSQL 18 container (`finfy-prod-copy-db`, database `finfy_copy`, loopback port 5434). PostgreSQL 17's pg_dump cannot export the PostgreSQL 18 source. Existing local Postgres on port 5432 was preserved. Backup archives and the previous local environment configuration stay outside the repository under `%LOCALAPPDATA%/finfy-backups/`; never commit them. Publications and subscriptions were excluded, and production was not modified. Only the database connection variable was retrieved; no full production environment export was performed.
 

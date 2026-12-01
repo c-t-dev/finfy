@@ -1,8 +1,34 @@
 # Histórico de testes
 
-> Última atualização: 2026-11-10
+> Última atualização: 2026-12-01
 
 Registro cronológico de testes locais e no app real. Mais recente primeiro.
+
+## 2026-12-01 — recorrências no mês futuro consultado
+
+Corrigida a ausência de receitas recorrentes ao consultar um mês além da janela inicial de 90 dias. O refresh aceita mês opcional e o Extrato preenche os meses intermediários. Testes em PostgreSQL descartável cobriram uma série antiga em mês futuro, repetição idempotente, término, exclusão preservada, edição fora do horizonte, cartões com compra no mês anterior, rejeição de outra wallet e deduplicação dos gráficos da Home. Teste do hook cobriu geração dos meses intermediários, falha e tentativa novamente.
+
+No navegador local, ao navegar de dezembro de 2026 até abril de 2027, a receita mensal relatada apareceu como pendente em 1º de abril. Sem edições manuais nos lançamentos durante essa conferência: os novos pendentes foram criados pelo refresh normal e auditado. Nenhuma escrita em produção. Tipos, traduções e OpenAPI passaram; a suíte completa anterior à última inclusão do teste do hook passou com 16 testes compartilhados e 57 web.
+
+## 2026-12-01 — gerenciar repetição pelo lançamento
+
+Adicionados controles de edição e encerramento da série na edição de ocorrências. O editor de recorrência é compartilhado, com consulta da série atual e confirmação para encerrar. Testes sintéticos cobrem abertura da série correta, ausência de escrita ao voltar/cancelar, encerramento com versão da série, cadastro ausente e controles ocultos para avulsos ou leitores. Nenhum lançamento real foi modificado por esses testes. A janela de geração continua em 90 dias; ausência de abril de 2027 ao consultar em dezembro de 2026 não indica término da série.
+
+Validação final: 16 testes compartilhados e 55 testes web passaram, incluindo a regressão de abertura do login e os cenários novos de recorrência. Tipos, 1000 chaves em cada idioma e OpenAPI também passaram. Mudança somente local, sem commit ou publicação.
+
+## 2026-12-01 — login local em português
+
+Reproduzido `ERR_TOO_MANY_REDIRECTS` na página portuguesa com API saudável. Corrigida a repetição do proxy sobre a rota interna do next-intl. Os dois testes em `apps/web/test/locale-proxy.test.ts` passaram. `/pt-br/sign-in` passou de HTTP 307 para HTTP 200, e o formulário `Entrar no finfy` foi conferido no navegador. Sem autenticação na conta importada e sem publicação.
+
+## 2026-12-01 — cópia de produção no localhost
+
+Por pedido explícito, clonada produção somente em leitura para PostgreSQL 18 local. Restauração em banco separado e conferência das contagens antes da troca. O volume anterior PostgreSQL 17 foi preservado; nenhuma senha foi alterada. Contagens conferidas novamente após aplicar somente no clone as migrações locais pendentes. API local respondeu HTTP 200 com banco saudável. Procedimento e limites em [codebase](../finfy/codebase.md#refreshed-snapshot-2026-12-01). O login com credenciais copiadas não foi validado.
+
+## 2026-11-27 — finfy local: converter receita avulsa em recorrência
+
+Também validada a edição explícita do término: série sintética mensal salva com término em 2027-02-27, reaberta com `Uma data`, alterada para `Sem prazo`, salva e reaberta após recarregar a página. O seletor persistiu em `Sem prazo`. Selecionar `Uma data` sem preenchê-la desabilita o salvamento. Tipos, suíte (16 compartilhados e 46 web), mensagens e OpenAPI passaram.
+
+Teste manual no navegador em `http://localhost:3000`, com usuário, wallet e conta sintéticos prefixados `[TESTE]`. Banco local em Docker. Criada receita paga de EUR 100,00 sem repetição; ao reabrir a edição, apareceu `Repetir este lançamento`. Selecionados `Todo mês` e `Repetir até: Sem prazo`. Após salvar, o extrato manteve um lançamento de EUR 100,00 no dia e exibiu o indicador `Repete`; a lista de recorrências mostrou a série mensal. Ao reabrir o lançamento vinculado, o campo de repetição não apareceu, conforme a condição atual do formulário. Isso confirma o fluxo local para receita avulsa; não confirma o vínculo de qualquer lançamento real de produção. Sem alteração de código ou dados de produção.
 
 ## 2026-10-26 — finfy local: bug ao apagar lançamento
 
@@ -258,3 +284,33 @@ Validação geral: 16 testes shared + 43 web aprovados (59 reportados, incluindo
 A suíte geral passou com 43 testes web, incluindo os cenários da fila em PGlite com dados sintéticos. Typecheck aprovado. As traduções têm 972 chaves por idioma e o OpenAPI está atualizado. O processador da fila é invocado apenas pelos testes. Nenhum e-mail real foi enviado.
 
 Após reaplicar a mudança sobre d2ed256, as quatro checagens passaram novamente. A suíte web passou com 45 testes e os dois idiomas têm 976 chaves cada.
+
+## 2026-11-10 — planos e integração de agentes
+
+O teste das rotas usa migrações reais em PGlite, dados fictícios e uma sessão controlada. Cobriu Grátis como padrão, promoção a Pago, criação com segredo exibido uma vez, CSRF, escopos separados, carteira fora da conexão, papel rebaixado, acesso removido, downgrade e revogação pelo titular. Duas solicitações simultâneas com o mesmo identificador devolveram o mesmo recibo e criaram uma única compra, vinculada à fatura e auditada com o ID da conexão. Moeda divergente, cartão inválido e reuso do identificador com outro valor foram recusados. A suíte web passou com 46 testes. Nenhuma conta ou banco real foi usado.
+
+## 2026-11-10 — modalidades de lançamento e modos de acesso
+
+A suíte de rotas com PGlite e dados fictícios cobriu receita paga, despesa pendente, transferência com duas pontas, compra à vista e parcelada, recorrências de receita e despesa em conta e despesa recorrente no cartão. Verificou o vínculo à fatura, a auditoria por conexão, o recibo de reenvio, a recusa de conta de outra carteira e a recusa de vínculo com lançamento existente. O modo somente leitura não cria lançamentos. A API recusa criar uma conexão só de escrita e bloqueia o acesso de uma conexão antiga nesse estado. Perda de papel, downgrade e revogação bloqueiam reenvios. A suíte web passou com 46 testes. Nenhum dado real foi usado.
+
+## 2026-11-10 — validação HTTP da integração no localhost
+
+O PostgreSQL 17 de desenvolvimento foi iniciado com porta restrita ao loopback. O banco tinha zero contas antes das migrações de agentes. O cadastro normal criou uma conta fictícia e a atribuição manual retornou Pago, também confirmado na API de integrações. A descoberta por token devolveu a carteira de teste. A consulta de próximas faturas respondeu 200, com lista vazia porque a carteira ainda não tinha cartões. Após revogação da credencial de validação, a mesma chamada de descoberta retornou 401. O Hermes não foi conectado neste teste. Nenhum banco real foi usado.
+## Finfy — fila de e-mail com adaptador SMTP (2026-11-10)
+
+Os 9 testes de mail-outbox.test.ts passaram com banco descartável e transporte em memória. O TypeScript do web passou com tsc --noEmit. A geração de tipos do Next encontrou uma falha de acesso ao cache nativo do SWC no sandbox. Entrega SMTP real ainda pendente.
+
+## 2026-12-01 — rolagem do Extrato e navegação mobile
+
+Refinamento visual posterior: ações compactas e filtros recolhidos também no desktop; cards menores com detalhes em uma linha e sombra inferior nos controles. Seletor da wallet na linha do título no mobile. Top bar mobile sem botões de janela e moldura com raio zero, confirmado no estilo calculado do navegador. Typecheck do pacote app passou após os ajustes de componentes. Nenhum dado foi alterado.
+
+Verificação visual no localhost com viewport CSS de 558 × 684. Ao navegar até o fim da lista pelo teclado, a rolagem da lista passou de zero a aproximadamente 1067 px; as posições do cabeçalho e da navegação inferior não mudaram e a página permaneceu com rolagem zero. A barra inferior terminou no limite inferior da viewport. Abrir os filtros manteve 246 px para a lista, sem transbordamento horizontal. Filtros foram fechados ao final. Nenhum lançamento foi alterado.
+
+Os 16 testes de `statement-progressive.test.ts` passaram, incluindo período personalizado, calendário, carregamento independente e minimizar/restaurar a janela. As traduções passaram com 1002 chaves por idioma. Mudanças locais, sem publicação.
+
+
+## 2026-12-01 — publicação v0.4.0
+
+Versão montada sobre a main, sem planos, agentes ou SMTP da branch de desenvolvimento. Mantida a edição de término já publicada. Layout e recorrências futuros integram a mesma entrega; sem migração de esquema.
+
+Candidato isolado: 16 testes shared + 57 web aprovados; typecheck, 980 chaves por idioma, OpenAPI e build aprovados. Next 16.4.3 emitiu aviso de vulnerabilidade conhecida; atualização pendente.

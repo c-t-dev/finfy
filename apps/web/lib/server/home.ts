@@ -1,6 +1,6 @@
 import "server-only";
-import { and, eq, isNull, sql } from "drizzle-orm";
-import { accounts, creditCards, homeLayouts, recurrences } from "@packages/shared/db/schema";
+import { and, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { accounts, creditCards, homeLayouts, recurrences, transactions } from "@packages/shared/db/schema";
 import {
   DEFAULT_HOME_LAYOUT,
   insightMonths,
@@ -56,14 +56,17 @@ export async function saveHomeLayout(userId: string, walletId: string, input: Sa
 
 /** Simulated occurrences of the wallet's active recurrences after the stored horizon, through `until`. */
 async function forecast(tx: Tx, walletId: string, until: string) {
-  const [rows, cards, activeAccounts] = await Promise.all([
+  const [rows, cards, activeAccounts, stored] = await Promise.all([
     tx.select().from(recurrences).where(and(eq(recurrences.walletId, walletId), isNull(recurrences.archivedAt))),
     tx.select().from(creditCards).where(and(eq(creditCards.walletId, walletId), isNull(creditCards.archivedAt))),
     tx.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.walletId, walletId), isNull(accounts.archivedAt))),
+    tx.select({recurrenceId: transactions.recurrenceId, date: transactions.occurrenceDate}).from(transactions)
+      .where(and(eq(transactions.walletId, walletId), isNotNull(transactions.recurrenceId), lte(transactions.occurrenceDate, until))),
   ]);
   // Same horizon as the recurrence top-up: up to it the occurrences are real entries.
   const horizon = addDays(new Date().toISOString().slice(0, 10), RECURRENCE_HORIZON_DAYS);
-  return forecastEntries(rows, cards, new Set(activeAccounts.map((account) => account.id)), horizon, until);
+  return forecastEntries(rows, cards, new Set(activeAccounts.map((account) => account.id)), horizon, until,
+    new Set(stored.map(item => `${item.recurrenceId}:${item.date}`)));
 }
 
 /**

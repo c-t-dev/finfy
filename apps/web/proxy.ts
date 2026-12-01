@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
+import { isLocale } from "@packages/shared/i18n";
 import { routing } from "./i18n/routing";
 import { PATH_HEADER } from "./lib/next-path";
 
@@ -16,6 +17,13 @@ export default function proxy(request: NextRequest) {
     const headers = new Headers(request.headers);
     headers.set(PATH_HEADER, pathname);
     return NextResponse.next({ request: { headers } });
+  }
+  // Next can run the proxy again for next-intl's internal /pt-BR rewrite.
+  // Keep its resolved locale instead of redirecting back to public /pt-br.
+  const resolvedLocale = request.headers.get("x-next-intl-locale");
+  if (resolvedLocale && isLocale(resolvedLocale) &&
+      (pathname === `/${resolvedLocale}` || pathname.startsWith(`/${resolvedLocale}/`))) {
+    return NextResponse.next();
   }
   return intl(request);
 }

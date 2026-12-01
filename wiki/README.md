@@ -3,8 +3,12 @@
 Esta wiki documenta como o app de finanças pessoais **Minhas Economias** (portal web, versão 7.18.1) funciona: telas, fluxos, regras de negócio, API e problemas encontrados. Ela é a base de contexto do projeto **finfy** e é lida por agentes diferentes (Claude Code, Codex, IA local), então precisa ficar completa e atualizada.
 
 - **Fonte:** inspeção manual do portal `portal.minhaseconomias.com.br` com uma conta de teste, interceptando as chamadas de rede no navegador.
-- **Última atualização:** 2026-11-27.
+- **Última atualização:** 2026-12-01.
 - **Regras para editar esta wiki:** veja [MANUTENCAO.md](MANUTENCAO.md).
+
+Validação local de [edição de recorrências sem prazo](testes/recorrencia-sem-prazo.md) (2026-11-27).
+
+Extrato com cabeçalho fixo no contêiner e navegação mobile fixa no rodapé: [organização das telas](decisoes/0024-organizacao-das-telas.md) (2026-12-01).
 
 ## Índice
 
@@ -122,4 +126,6 @@ Próxima etapa: OTP por e-mail como fluxo principal; envio e verificação exigi
 
 Preparação local do envio OTP: modelos bilíngues, transporte em memória e processador de fila; provedor real e ativação seguem pendentes ([codebase](finfy/codebase.md#local-email-delivery-preparation-2026-11-06)).
 
-Edição de recorrências com opção explícita Sem prazo: [validação local](testes/recorrencia-sem-prazo.md).
+Planos e agentes externos, com acesso de leitura ou de leitura e criação de lançamentos: [decisão 0029](decisoes/0029-planos-e-integracoes-de-agentes.md) e [guia da API](finfy/agent-integrations.md).
+
+Envio SMTP no próprio Finfy: [decisão 0031](decisoes/0031-smtp-no-finfy.md).

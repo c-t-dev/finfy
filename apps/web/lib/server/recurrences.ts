@@ -6,7 +6,7 @@ import { deterministicId } from "@packages/shared/ids";
 import {
   addDays,
   nthDate,
-  occurrenceDates,
+  occurrenceDatesInRange,
   RECURRENCE_HORIZON_DAYS,
   type CreateRecurrenceInput,
   type Frequency,
@@ -15,6 +15,7 @@ import {
   type UpdateRecurrenceInput,
 } from "@packages/shared/recurrences";
 import { lockCurrency } from "@/lib/server/accounts";
+import { addMonths, monthRange } from "@packages/shared/transactions";
 import { ensureInvoice } from "@/lib/server/cards";
 import { usableCategory } from "@/lib/server/categories";
 import { CommandError, requireRole, runCommand, type CommandResult } from "@/lib/server/commands";
@@ -25,7 +26,8 @@ import { diff, findApplied, recordMutation, type Actor, type Change, type Tx } f
  * Recurrences (wiki/finfy/data-model.md, decision 0005 "Recorrências sem
  * duplicar"). Each occurrence is a pending entry with a deterministic ID and
  * (`recurrence_id`, `occurrence_date`) unique, so generating twice, or on two
- * devices, never duplicates. Occurrences exist up to 90 days ahead.
+ * devices, never duplicates. The default horizon is 90 days; visited statement
+ * months can extend it without imposing an end on an unlimited schedule.
  */
 
 type RecurrenceRow = typeof recurrences.$inferSelect;
@@ -98,9 +100,9 @@ async function checkSource(tx: Tx, walletId: string, input: { accountId?: string
  * deleted occurrence does not come back. Card occurrences on a paid invoice
  * are skipped. Returns the audit changes.
  */
-async function generate(tx: Tx, actor: Actor, row: RecurrenceRow, from: string, tagIds: string[] = [], firstPaid = false): Promise<Change[]> {
+async function generate(tx: Tx, actor: Actor, row: RecurrenceRow, from: string, tagIds: string[] = [], firstPaid = false, until = horizon()): Promise<Change[]> {
   if (row.archivedAt) return [];
-  const dates = occurrenceDates(row.startDate, row.frequency as Frequency, horizon(), row.endDate).filter((date) => date >= from);
+  const dates = occurrenceDatesInRange(row.startDate, row.frequency as Frequency, from, until, row.endDate);
   if (!dates.length) return [];
   const existing = await tx
     .select({ date: transactions.occurrenceDate })
@@ -161,7 +163,6 @@ async function generate(tx: Tx, actor: Actor, row: RecurrenceRow, from: string, 
  * others are archived. Missing dates are generated afterwards.
  */
 async function reshapeFuture(tx: Tx, actor: Actor, row: RecurrenceRow, from: string): Promise<Change[]> {
-  const schedule = new Set(occurrenceDates(row.startDate, row.frequency as Frequency, horizon(), row.endDate));
   const pending = await tx
     .select()
     .from(transactions)
@@ -187,7 +188,7 @@ async function reshapeFuture(tx: Tx, actor: Actor, row: RecurrenceRow, from: str
   };
   for (const occurrence of pending) {
     const date = occurrence.occurrenceDate!;
-    if (!schedule.has(date)) {
+    if (!occurrenceDatesInRange(row.startDate, row.frequency as Frequency, date, date, row.endDate).length) {
       await archive(occurrence.id);
       continue;
     }
@@ -222,6 +223,15 @@ async function reshapeFuture(tx: Tx, actor: Actor, row: RecurrenceRow, from: str
       .set({ ...next, version: sql`${transactions.version} + 1`, updatedAt: now, updatedBy: actor.userId })
       .where(eq(transactions.id, occurrence.id));
     changes.push({ walletId: row.walletId, entity: "transactions", entityId: occurrence.id, op: "UPDATE", action: "UPDATE", changes: fieldChanges });
+  }
+  // Keep already visited future months complete after changing the frequency.
+  const futureMonths = new Set(pending.filter(item => item.occurrenceDate! > horizon()).map(item => item.occurrenceDate!.slice(0, 7)));
+  if (futureMonths.size) {
+    const tagIds = await recurrenceTags(tx, row.id);
+    for (const month of futureMonths) {
+      const range = monthRange(month);
+      changes.push(...await generate(tx, actor, row, range.from < from ? from : range.from, tagIds, false, range.to));
+    }
   }
   return changes;
 }
@@ -456,15 +466,19 @@ export async function archiveRecurrence(actor: Actor, walletId: string, id: stri
  * deterministic IDs make it a no-op when nothing is missing. Viewers can
  * call it too; the occurrences are written as the system.
  */
-export async function refreshRecurrences(actor: Actor, walletId: string, mutationId: string): Promise<CommandResult<{ created: number }>> {
+export async function refreshRecurrences(actor: Actor, walletId: string, mutationId: string, month?: string): Promise<CommandResult<{ created: number }>> {
   return runCommand(async (tx) => {
     await requireRole(tx, walletId, actor.userId, "view");
     if (await applied(tx, actor, mutationId)) return { created: 0 };
-    const rows = await tx.select().from(recurrences).where(and(eq(recurrences.walletId, walletId), isNull(recurrences.archivedAt)));
+    const rows = await tx.select().from(recurrences).where(and(eq(recurrences.walletId, walletId), isNull(recurrences.archivedAt)))
+      .orderBy(asc(recurrences.id)).for("update");
     const changes: Change[] = [];
     for (const row of rows) {
       const tagIds = await recurrenceTags(tx, row.id);
-      changes.push(...(await generate(tx, actor, row, today(), tagIds)));
+      const range = month ? monthRange(month) : { from: today(), to: horizon() };
+      // Card purchases in the previous month may belong to the requested bill month.
+      const first = month && row.creditCardId ? monthRange(addMonths(month, -1)).from : range.from;
+      changes.push(...(await generate(tx, actor, row, first < today() ? today() : first, tagIds, false, range.to)));
     }
     const created = changes.filter((change) => change.entity === "transactions").length;
     if (changes.length) {

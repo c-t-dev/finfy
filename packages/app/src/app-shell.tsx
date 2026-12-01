@@ -12,6 +12,7 @@ import { WalletSwitcher } from "./wallet-ui";
 import { ScreenTransition } from "./screen-transition";
 
 const SETTINGS_PATH = APP_ROUTES.find((route) => route.key === "settings")!.path;
+const STATEMENT_PATH = APP_ROUTES.find((route) => route.key === "statement")!.path;
 
 /** Squircle app icon, same family as the image-resizer one. */
 export function AppIcon({ className }: { className?: string }) {
@@ -103,7 +104,7 @@ export function AppShell({
         event.preventDefault(); event.stopPropagation(); setMinimized(false);
       }}>{minimizedBackground}</div>}
       {showBackground && <motion.div aria-hidden initial={false} className="pointer-events-none fixed inset-0 z-[5] bg-black/20 backdrop-blur-sm" animate={{ opacity: minimized ? 0 : 1 }} transition={{ duration: reduceMotion === false ? 0.25 : 0.12 }} />}
-    <main className={cn("relative z-10 flex min-h-dvh overflow-clip justify-center sm:items-center", !maximized && "sm:p-6 lg:p-10", minimized && "pointer-events-none")}>
+    <main className={cn("relative z-10 flex min-h-dvh overflow-clip justify-center max-md:h-dvh md:items-center", !maximized && "md:p-6 lg:p-10", minimized && "pointer-events-none")}>
       <motion.div
         layout={reduceMotion === false && !minimized}
         inert={minimized} aria-hidden={minimized} initial={false}
@@ -114,28 +115,28 @@ export function AppShell({
       >
       <MacWindow
         className={cn(
-          "min-h-dvh w-full",
+          "min-h-dvh w-full max-md:h-dvh! max-md:min-h-0! max-md:rounded-none! max-md:border-0 max-md:shadow-none!",
           maximized ? "h-dvh rounded-none border-0 shadow-none sm:rounded-none sm:border-0 sm:shadow-none dark:sm:shadow-none" : "sm:h-[calc(100dvh-3rem)] sm:min-h-[560px] lg:h-[calc(100dvh-5rem)]",
           maximized ? "max-w-none" : wide ? "max-w-[100vw]" : "max-w-6xl",
         )}
       >
-        <MacTitlebar icon={<AppIcon />} title={t("common.appName")} trailing={trailing} trafficLights={allowMinimize ? { zoomed: maximized, onMinimize: () => { previousFocus.current = document.activeElement as HTMLElement; setMinimized(true); }, onZoom: () => setMaximized(value => !value), labels: { minimize: t("common.window.minimize"), zoom: maximized ? t("common.window.restoreSize") : t("common.window.maximize") } } : undefined} />
+        <MacTitlebar className="max-md:flex max-md:justify-between max-md:gap-2 max-md:px-3 max-md:shadow-[0_4px_12px_-4px_rgba(0,0,0,0.25)] max-md:[&>div:first-child]:hidden" icon={<AppIcon />} title={t("common.appName")} trailing={trailing} trafficLights={allowMinimize ? { zoomed: maximized, onMinimize: () => { previousFocus.current = document.activeElement as HTMLElement; setMinimized(true); }, onZoom: () => setMaximized(value => !value), labels: { minimize: t("common.window.minimize"), zoom: maximized ? t("common.window.restoreSize") : t("common.window.maximize") } } : undefined} />
         <div className="flex min-h-0 flex-1 pt-12 max-md:flex-col">
           <aside className="flex w-60 shrink-0 flex-col gap-4 border-r border-border/60 bg-sidebar p-3 max-md:hidden">
             <WalletSwitcher />
             <SidebarNav />
             {account && <div className="mt-auto">{account}</div>}
           </aside>
-          <section className="min-h-0 flex-1 overflow-y-auto p-6 max-md:pb-24">
+          <section className={cn("min-h-0 flex-1 p-6 max-md:p-3 max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]",
+            pathname === STATEMENT_PATH ? "flex flex-col overflow-hidden" : "overflow-y-auto")}>
             {/* Phones have no sidebar: the wallet switcher goes on top, the account (and sign-out) on Settings. */}
-            <div className="mb-4 md:hidden">
-              <WalletSwitcher />
-            </div>
+            {pathname !== STATEMENT_PATH && <div className="mb-2 shrink-0 md:hidden">
+              <WalletSwitcher compact />
+            </div>}
             {account && isActiveRoute(pathname, SETTINGS_PATH) && <div className="mb-6 md:hidden">{account}</div>}
-            <ScreenTransition transitionKey={pathname}>{children}</ScreenTransition>
+            <ScreenTransition transitionKey={pathname} className={pathname === STATEMENT_PATH ? "min-h-0 flex-1" : undefined}>{children}</ScreenTransition>
           </section>
         </div>
-        <BottomNav />
       </MacWindow>
       </motion.div>
       {minimized && <div className="pointer-events-auto fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
@@ -145,6 +146,7 @@ export function AppShell({
         </div>
       </div>}
     </main>
+    {!minimized && <BottomNav />}
     </>
   );
 }

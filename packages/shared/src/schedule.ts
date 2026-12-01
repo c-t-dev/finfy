@@ -50,6 +50,23 @@ export function occurrenceDates(start: string, frequency: Frequency, until: stri
   return dates;
 }
 
+/** Jump to a requested range without consuming the limit on old occurrences. */
+export function occurrenceDatesInRange(start: string, frequency: Frequency, from: string, until: string, end: string | null): string[] {
+  const last = end && end < until ? end : until;
+  if (from > last || start > last) return [];
+  const days = DAY_STEPS[frequency];
+  let n = days
+    ? Math.max(0, Math.floor((Date.parse(from) - Date.parse(start)) / 86400000 / days))
+    : Math.max(0, Math.floor(((Number(from.slice(0, 4)) - Number(start.slice(0, 4))) * 12 + Number(from.slice(5, 7)) - Number(start.slice(5, 7))) / (MONTH_STEPS[frequency] ?? 1)));
+  const dates: string[] = [];
+  for (;;) {
+    const date = nthDate(start, frequency, n++);
+    if (date > last) break;
+    if (date >= from) dates.push(date);
+  }
+  return dates;
+}
+
 /** `date` plus `days`, as an ISO date. */
 export function addDays(date: string, days: number): string {
   const [year, month, day] = date.split("-").map(Number);

@@ -61,7 +61,11 @@ export type UpdateRecurrenceInput = z.infer<typeof updateRecurrenceInput>;
 export const recurrenceStateInput = z.object({ mutationId: z.uuid(), baseVersion: z.number().int().positive() });
 export type RecurrenceStateInput = z.infer<typeof recurrenceStateInput>;
 
-export const refreshRecurrencesInput = z.object({ mutationId: z.uuid() });
+export const refreshRecurrencesInput = z.object({
+  mutationId: z.uuid(),
+  /** Optional statement month; omission retains the rolling 90-day refresh. */
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
+});
 
 export const recurrenceSchema = z.object({
   id: z.uuid(),

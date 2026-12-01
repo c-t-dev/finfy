@@ -1,6 +1,16 @@
 # Dados de teste na conta
 
-> Última atualização: 2026-10-25
+> Última atualização: 2026-12-01
+
+## finfy local — recorrência de receita (2026-11-27)
+
+Em 2026-12-01, essa base de testes foi substituída por uma cópia solicitada de produção. Os itens sintéticos abaixo permanecem no volume antigo PostgreSQL 17 `finfy_db-data`, preservado como backup, e não na base ativa restaurada.
+
+Conta sintética local `[TESTE] Recorrência local`, sem alterações em produção.
+Wallet `[TESTE] Recorrência`, conta `[TESTE] Conta recorrência` com saldo inicial zero.
+Receita `[TESTE] Receita avulsa`, EUR 100,00, paga em 2026-11-27, categoria Salário.
+Criada sem repetição e convertida pela edição em recorrência mensal sem término.
+Os dados permanecem no PostgreSQL local para inspeção; não foram apagados.
 
 Itens criados na conta de teste e que ainda existem (até onde se sabe). Quem apagar um item remove a linha daqui. Botões de apagar agem sem confirmação.
 

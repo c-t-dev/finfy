@@ -161,7 +161,7 @@ export function CreateWalletDialog({
 }
 
 /** Current wallet, the list to switch to, and "New wallet". */
-export function WalletSwitcher() {
+export function WalletSwitcher({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("app.wallet");
   const { wallets, current, select } = useWallets();
   const [creating, setCreating] = React.useState(false);
@@ -173,11 +173,11 @@ export function WalletSwitcher() {
           <button
             type="button"
             aria-label={t("switch")}
-            className="flex w-full items-center gap-2 rounded-lg border border-border bg-card/60 px-3 py-2 text-left outline-none transition-colors hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/40"
+            className={`flex items-center gap-2 rounded-lg border border-border bg-card/60 text-left outline-none transition-colors hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/40 ${compact ? "h-8 max-w-48 px-2" : "w-full px-3 py-2"}`}
           >
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-medium uppercase text-muted-foreground">{t("label")}</div>
-              <div className="mt-0.5 flex items-center gap-2 text-[13px]">
+              {!compact && <div className="text-[11px] font-medium uppercase text-muted-foreground">{t("label")}</div>}
+              <div className={`flex items-center gap-2 text-[13px] ${compact ? "" : "mt-0.5"}`}>
                 <WalletIcon className="size-4 shrink-0 text-primary" aria-hidden />
                 <span className={current ? "truncate font-medium" : "truncate text-foreground/70"}>
                   {current ? current.name : t("none")}

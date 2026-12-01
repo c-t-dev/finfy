@@ -36,6 +36,8 @@ import { useLocale, useTranslations } from "./i18n";
 import { APP_ROUTES, useAppNavigation } from "./navigation";
 import { todayIso, useMoney } from "./money";
 import { useWalletRequest, WalletErrorMessage } from "./wallet-ui";
+import { can } from "@packages/shared/roles";
+import { EntryRecurrenceDialog } from "./recurrence-editor";
 
 export type EntryEditing = { mode: "create"; kind?: EntryKind } | { mode: "edit"; entry: Entry } | null;
 
@@ -68,6 +70,13 @@ export function EntryDialog({
   onSaved: () => void;
 }) {
   const common = useTranslations("common");
+  const [seriesAction, setSeriesAction] = React.useState<"edit" | "end" | null>(null);
+  React.useEffect(() => setSeriesAction(null), [editing]);
+  const recurrenceId = editing?.mode === "edit" ? editing.entry.recurrenceId : null;
+  if (seriesAction && recurrenceId && can(wallet.role, "editEntries")) return <EntryRecurrenceDialog
+    key={recurrenceId} wallet={wallet} tree={tree} recurrenceId={recurrenceId} initialAction={seriesAction}
+    onClose={() => setSeriesAction(null)} onSaved={() => { setSeriesAction(null); onSaved(); }}
+  />;
   return (
     <Dialog open={editing !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent closeLabel={common("close")} className="max-w-md">
@@ -84,6 +93,7 @@ export function EntryDialog({
             editing={editing}
             onCancel={onClose}
             onSaved={onSaved}
+            onManageRecurrence={setSeriesAction}
           />
         )}
       </DialogContent>
@@ -164,6 +174,7 @@ function EntryForm({
   editing,
   onCancel,
   onSaved,
+  onManageRecurrence,
 }: {
   wallet: Wallet;
   accounts: Account[];
@@ -173,6 +184,7 @@ function EntryForm({
   editing: NonNullable<EntryEditing>;
   onCancel: () => void;
   onSaved: () => void;
+  onManageRecurrence: (action: "edit" | "end") => void;
 }) {
   const t = useTranslations("app.entries");
   const tr = useTranslations("app.recurrences");
@@ -520,6 +532,13 @@ function EntryForm({
       {canRepeat && (
         <RepeatSelect id="entry-repeat" value={repeat} onValueChange={setRepeat} label={existing ? tr("makeRecurring") : undefined} />
       )}
+      {existing?.recurrenceId && can(wallet.role, "editEntries") && <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+        <p className="text-[12px] text-muted-foreground">{tr("seriesHint")}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={() => onManageRecurrence("edit")}>{tr("editSeries")}</Button>
+          <Button type="button" variant="ghost" className="text-destructive" onClick={() => onManageRecurrence("end")}>{tr("end.action")}</Button>
+        </div>
+      </div>}
       {canRepeat && repeating && (
         <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-3">
           <legend className="px-1 text-[12px] font-medium">{tr("schedule.end")}</legend>

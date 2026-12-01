@@ -17591,7 +17591,7 @@
           "recurrences"
         ],
         "summary": "Top up occurrences",
-        "description": "Any member (the app calls it when the Statement or Home opens). Creates missing occurrences from today to the horizon; deleted ones never come back. A no-op when nothing is missing. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
+        "description": "Any member. Without month, creates missing occurrences from today through 90 days ahead. With month (YYYY-MM), fills that statement month, even beyond the horizon; includes the previous purchase month for card bills. Never recreates deleted occurrences or past dates. A no-op when nothing is missing. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
         "security": [
           {
             "session": []
@@ -17619,6 +17619,10 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "month": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
                   }
                 },
                 "required": [

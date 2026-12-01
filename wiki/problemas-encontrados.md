@@ -1,6 +1,10 @@
 # Problemas encontrados
 
-> Última atualização: 2026-11-06
+> Última atualização: 2026-12-01
+
+## finfy — loop de login em português no localhost (2026-12-01)
+
+A API e o banco estavam saudáveis, mas `/pt-br/sign-in` retornava 307 para a própria URL. O proxy executava novamente sobre a reescrita interna `/pt-BR/sign-in`, já com `x-next-intl-locale: pt-BR`, e o next-intl a redirecionava de volta ao prefixo público. Limpar o cache não resolveu. Correção local: quando o locale resolvido é válido e corresponde ao segmento interno, continuar a requisição sem repetir a normalização. A proteção de `/app` continua no layout autenticado. Dois testes cobrem reescrita interna, cabeçalho ausente/incorreto e rota inglesa. A rota portuguesa respondeu HTTP 200 e o formulário de login abriu no navegador. Nenhuma senha foi alterada e nada foi publicado neste trabalho.
 
 Bugs, inconsistências e riscos observados nos testes. Úteis como lista do que **não** repetir no finfy.
 

@@ -1,6 +1,6 @@
 # Histórico de alterações
 
-> Última atualização: 2026-11-06
+> Última atualização: 2026-12-01
 
 Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publicação, consolidar versão e data conforme a decisão 0015.
 
@@ -9,6 +9,33 @@ Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publi
 ### Melhorias
 
 - Preparação local do OTP por e-mail com modelos em português e inglês, transporte de teste em memória e processamento de fila com reenvio limitado, expiração e limpeza dos códigos. O envio real e a exigência de verificação continuam desativados.
+
+## v0.4.0 — 2026-12-01
+
+### Melhorias
+
+- Extrato com cabeçalho, período e totais fixos; apenas a lista de lançamentos rola.
+- Ações compactas por ícones e filtros recolhidos no desktop e mobile.
+- Cards de resumo menores, com sombra discreta separando o cabeçalho da lista.
+- Mobile com top bar sem controles de janela, cantos retos, navegação fixa no rodapé e seletor de wallet compacto.
+
+### Correções
+
+- Edição e encerramento de recorrências diretamente pelo lançamento no Extrato, com consulta da série atual e confirmação para encerrar.
+- Recorrências sem prazo aparecem nos meses futuros visitados, inclusive além da janela inicial, sem duplicar lançamentos nem previsões da Home.
+- Login em português no localhost não entra em ciclo de redirecionamento.
+
+### Compatibilidade
+
+- Sem alteração de esquema ou migração de banco.
+- Planos, integração de agentes e SMTP em desenvolvimento ficam fora desta versão.
+
+
+
+### Validação
+
+- 73 testes aprovados, tipos, traduções, OpenAPI e build de produção aprovados.
+- O build emitiu aviso de vulnerabilidade conhecida no Next.js 16.4.3; atualização da dependência pendente.
 
 ## v0.3.2 — 2026-11-06
 
