@@ -49,20 +49,18 @@ try {
  await db.insert(creditCards).values({id:id(11),walletId:id(3),paymentAccountId:id(10),name:'Synthetic card',brand:'VISA',closingDay:15,dueDay:5});
  const category = (await db.select().from(categories)).find((row:any)=>row.kind==='EXPENSE')!;
  const cards=load('lib/server/cards.ts'); const actor={userId:id(1),deviceId:null};
- // Explicit statement schedules preserve principal/charges and never invent unknown installments.
+ // Interest and tax are ordinary independent card entries, not installment components.
  await db.insert(creditCards).values({id:id(200),walletId:id(3),paymentAccountId:id(10),name:'Statement card',brand:'VISA',closingDay:15,dueDay:7});
- const customInput={id:id(201),mutationId:id(202),categoryId:category.id,description:'Statement installment',amountMinor:12000,transactionDate:'2026-02-10',installments:12,paidInstallments:9,installmentSchedule:[{number:10,principalMinor:700,interestMinor:30,taxMinor:5,feeMinor:0},{number:11,principalMinor:750,interestMinor:20,taxMinor:4,feeMinor:1}]};
- const custom=await cards.createPurchase(actor,id(3),id(200),customInput);
- assert.equal(custom.ok,true,JSON.stringify(custom));
- assert.equal(custom.value.length,2);assert.equal(custom.value[0].installmentNumber,10);assert.equal(custom.value[0].installmentTotal,12);
- assert.equal(custom.value[1].amountMinor,775);assert.equal(custom.value[1].installmentNumber,11);
- assert.equal(custom.value[0].amountMinor,735);assert.equal(custom.value[0].originalPurchaseAmountMinor,12000);
- assert.deepEqual(custom.value[0].installmentBreakdown,{principalMinor:700,interestMinor:30,taxMinor:5,feeMinor:0});
- assert.equal((await cards.createPurchase(actor,id(3),id(200),customInput)).value.length,2);
- for(const schedule of [[],[{...customInput.installmentSchedule[0],number:11}],[{...customInput.installmentSchedule[0],principalMinor:12001}],[{...customInput.installmentSchedule[0],interestMinor:-1}]]) {
-   assert.equal((await cards.createPurchase(actor,id(3),id(200),{...customInput,id:id(203),mutationId:id(204),installmentSchedule:schedule})).error,'invalidInput');
+ const ordinaryInput={id:id(201),mutationId:id(202),categoryId:category.id,description:'Ordinary purchase',amountMinor:700,transactionDate:'2026-11-10',installments:1};
+ const basePurchaseResult=await cards.createPurchase(actor,id(3),id(200),ordinaryInput);
+ assert.equal(basePurchaseResult.ok,true,JSON.stringify(basePurchaseResult));
+ for(const [entryId,mutationId,description,amountMinor] of [[220,221,'Interest',30],[222,223,'Tax',5]] as const){
+   const charge=await cards.createPurchase(actor,id(3),id(200),{...ordinaryInput,id:id(entryId),mutationId:id(mutationId),description,amountMinor});
+   assert.equal(charge.ok,true);assert.equal(charge.value[0].type,'CREDIT_CARD_PURCHASE');assert.equal(charge.value[0].amountMinor,amountMinor);
  }
- assert.equal((await cards.updatePurchase(actor,id(3),id(200),id(201),{mutationId:id(205),baseVersions:custom.value.map((row:any)=>({id:row.id,version:row.version})),amountMinor:13000})).error,'invoicePaid');
+ const retired={...ordinaryInput,id:id(203),mutationId:id(204),installmentSchedule:[{number:1,principalMinor:700,interestMinor:30,taxMinor:5,feeMinor:0}]};
+ assert.equal((await cards.createPurchase(actor,id(3),id(200),retired)).error,'invalidInput');
+ assert.equal(require('@packages/shared/cards').createPurchaseInput.safeParse(retired).success,false);
  const refundInput={id:id(206),mutationId:id(207),categoryId:category.id,description:'Card credit',amountMinor:200,transactionDate:'2026-11-11',installments:1,movementKind:'REFUND'};
  const refund=await cards.createPurchase(actor,id(3),id(200),refundInput);
  assert.equal(refund.ok,true,JSON.stringify(refund));assert.equal(refund.value[0].type,'REFUND');assert.equal(refund.value[0].accountId,null);
@@ -77,17 +75,14 @@ try {
  const flows=await queries.selectCashFlowInvoices(db,id(3),{from:'2026-12-01',to:'2026-12-31',view:'CASH_FLOW'});
  assert.equal(flows[0].totalMinor,535);
  const statement=await load('lib/server/entries.ts').listEntries(id(1),id(3),{from:'2026-11-01',to:'2026-11-30'});
- assert.equal(statement.value.entries.find((row:any)=>row.id===id(201)).installmentBreakdown.interestMinor,30);
+ assert.ok(statement.value.entries.some((row:any)=>row.description==='Interest' && row.amountMinor===30));
+ assert.ok(statement.value.entries.every((row:any)=>!('installmentBreakdown' in row)));
  assert.equal((await cards.getPurchase(id(1),id(3),id(200),id(206))).value.purchases[0].type,'REFUND');
  assert.equal((await cards.getPurchase(id(1),id(999),id(200),id(206))).ok,false);
  const paidCustom=await cards.payInvoice(actor,id(3),id(200),invoice.value.invoice.id,{mutationId:id(210),paymentId:id(211),accountId:id(10),paymentDate:'2026-12-07',amountMinor:535});
  assert.equal(paidCustom.ok,true,JSON.stringify(paidCustom));
  assert.equal((await cards.createPurchase(actor,id(3),id(200),{...refundInput,id:id(212),mutationId:id(213)})).error,'invoicePaid');
  assert.equal((await cards.archivePurchase(actor,id(3),id(200),id(206),{mutationId:id(214)})).error,'invoicePaid');
- const beforeRollback=(await pg.query('select id from transactions order by id')).rows;
- const failedSchedule={...customInput,id:id(215),mutationId:id(216),paidInstallments:8,installmentSchedule:[{...customInput.installmentSchedule[0],number:9},{...customInput.installmentSchedule[1],number:10}]};
- assert.equal((await cards.createPurchase(actor,id(3),id(200),failedSchedule)).error,'invoicePaid');
- assert.deepEqual((await pg.query('select id from transactions order by id')).rows,beforeRollback);
  // A credit larger than an unpaid invoice is never projected as bank income.
  const excessCredit=await cards.createPurchase(actor,id(3),id(200),{...refundInput,id:id(217),mutationId:id(218),transactionDate:'2026-12-11',amountMinor:900});
  assert.equal(excessCredit.ok,true);

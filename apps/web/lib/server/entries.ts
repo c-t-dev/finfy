@@ -90,7 +90,6 @@ async function toEntries(tx: Tx, rows: (Row & { statementDate?: string })[]): Pr
       importedPaidInstallments: row.importedPaidInstallments,
       originalPurchaseDate: row.originalPurchaseDate,
       originalPurchaseAmountMinor: row.originalPurchaseAmountMinor,
-      installmentBreakdown: row.installmentBreakdown,
       tagIds: entryTags.get(row.id) ?? [],
       recurrenceId: row.recurrenceId,
       version: row.version,

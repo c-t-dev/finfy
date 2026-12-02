@@ -7,7 +7,7 @@ import messages from "@packages/shared/i18n/messages/en";
 import type { ApiRequest } from "../../../packages/app/src/api";
 import type { Wallet } from "@packages/shared/wallets";
 
-test("card statement form submits credits and explicit installment charges", async () => {
+test("card form keeps refunds and equal installments without extra charge controls", async () => {
   const window = new Window({url:"http://localhost/"});
   Object.assign(globalThis,{window,document:window.document,HTMLElement:window.HTMLElement,
     HTMLInputElement:window.HTMLInputElement,HTMLFormElement:window.HTMLFormElement,HTMLButtonElement:window.HTMLButtonElement,
@@ -40,11 +40,10 @@ test("card statement form submits credits and explicit installment charges", asy
     await submit();assert.equal(saved,1);assert.equal(calls.at(-1).body.movementKind,"REFUND");assert.equal(calls.at(-1).body.amountMinor,200);assert.equal(calls.at(-1).body.installments,1);
     await select("#purchase-kind",messages.app.cards.purchase.purchaseKind);await fill("#purchase-amount","");await select("#purchase-installments","6×");
     await fill("#purchase-amount","120.00");await fill("#purchase-start-installment","3");
-    await act(async()=>{(document.querySelector('input[type="checkbox"]') as HTMLInputElement).click();});
-    await fill("#schedule-3-principalMinor","17.00");await fill("#schedule-3-interestMinor","1.20");await fill("#schedule-3-taxMinor","0.05");
+    assert.equal(document.querySelector('input[type="checkbox"]'),null);
+    assert.equal(document.querySelector('#purchase-last-known'),null);
     await submit();assert.equal(saved,2);const payload=calls.at(-1).body;
-    assert.equal(payload.paidInstallments,2);assert.equal(payload.amountMinor,12000);
-    assert.deepEqual(payload.installmentSchedule,[{number:3,principalMinor:1700,interestMinor:120,taxMinor:5,feeMinor:0}]);
-    await fill("#purchase-last-known","2");await submit();assert.equal(saved,2,"invalid schedule must not submit");
+    assert.equal(payload.paidInstallments,2);assert.equal(payload.amountMinor,12000);assert.equal(payload.installments,6);
+    assert.equal('installmentSchedule' in payload,false);
   }finally{await act(async()=>root.unmount());host.remove();await window.happyDOM.abort();}
 });

@@ -434,8 +434,7 @@
         "invoicePending": "Saída prevista · não paga",
         "invoicePurchasesHint": "Compras que compõem a fatura. Consomem orçamento no mês da compra/parcela; o pagamento aparece uma vez nas movimentações da conta.",
         "editPurchase": "Editar compra: {description}"
-      },
-      "installmentBreakdown": "Capital {principal} · Juros {interest} · Impostos {tax} · Comissões {fees}"
+      }
     },
     "cards": {
       "title": "Cartões de crédito",
@@ -549,16 +548,7 @@
         "kind": "Tipo de movimento",
         "purchaseKind": "Compra",
         "refundKind": "Devolução no cartão",
-        "refundHint": "A devolução abate a fatura e o gasto da categoria. Não entra na conta bancária.",
-        "customSchedule": "Informar capital e encargos por parcela",
-        "scheduleHint": "Preencha somente as parcelas conhecidas. As seguintes não serão geradas nem estimadas; o total da compra continua sendo o capital original.",
-        "lastKnown": "Última parcela conhecida a registrar",
-        "principalMinor": "Capital",
-        "interestMinor": "Juros",
-        "taxMinor": "Impostos",
-        "feeMinor": "Comissões",
-        "scheduleLocked": "Capital e encargos deste plano foram informados por parcela. O total e a data original estão protegidos para não redistribuir os valores do extrato.",
-        "scheduleInvalid": "Confira o intervalo de parcelas e os valores: os componentes devem ser não negativos, o total da parcela positivo e a soma do capital não pode superar o original."
+        "refundHint": "A devolução abate a fatura e o gasto da categoria. Não entra na conta bancária."
       },
       "payDialog": {
         "title": "Pagar fatura de {month}",

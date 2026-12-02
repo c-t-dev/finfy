@@ -58,14 +58,6 @@ export type CardStateInput = z.infer<typeof cardStateInput>;
 export const createPurchaseInput = z.object({
   /** Refunds remain credits on the card, never income in the payment account. */
   movementKind: z.enum(["PURCHASE", "REFUND"]).optional(),
-  /** Explicit known installments; omitted future rows are not invented. */
-  installmentSchedule: z.array(z.object({
-    number: z.number().int().min(1).max(INSTALLMENTS_MAX),
-    principalMinor: z.number().int().min(0).max(AMOUNT_MAX),
-    interestMinor: z.number().int().min(0).max(AMOUNT_MAX),
-    taxMinor: z.number().int().min(0).max(AMOUNT_MAX),
-    feeMinor: z.number().int().min(0).max(AMOUNT_MAX),
-  })).min(1).max(INSTALLMENTS_MAX).optional(),
   id: z.uuid(),
   mutationId: z.uuid(),
   categoryId: z.uuid(),
@@ -80,7 +72,7 @@ export const createPurchaseInput = z.object({
   /** Applied to every installment, in the same write. */
   tagIds: z.array(z.uuid()).max(10).optional(),
   notes: z.string().trim().max(NOTES_MAX).nullable().optional(),
-});
+}).strict();
 export type CreatePurchaseInput = z.infer<typeof createPurchaseInput>;
 
 /** Amount is the purchase total; date is the original date. Financial edits require all row versions. */

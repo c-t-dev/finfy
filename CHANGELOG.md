@@ -4,6 +4,12 @@
 
 Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publicação, consolidar versão e data conforme a decisão 0015.
 
+## v0.6.1 — 2026-12-02
+
+- Remove o detalhamento extra de capital, juros, impostos e comissões por parcela. Encargos são lançamentos comuns no cartão.
+- Preserva devoluções, parcelas normais e cadastro a partir de parcela intermediária.
+- Rejeita o payload antigo em vez de redistribuí-lo silenciosamente. Sem migração ou regravação de lançamentos.
+
 ## v0.6.0 — 2026-12-02
 
 - Devoluções no cartão reduzem a fatura e o orçamento sem virar receita bancária.

@@ -8,14 +8,14 @@ O cadastro de compras oferece compra ou devolução. A devolução usa `REFUND`,
 
 A proteção de faturas pagas, versões, permissões e idempotência também se aplica à devolução. Pagar a fatura usa o total líquido e cria somente um movimento na conta. Um ciclo com saldo credor não gera depósito previsto na conta, não oferece pagamento e não transfere o crédito automaticamente a outra fatura.
 
-## Parcela conhecida
+## Encargos como lançamentos comuns — revisão de 2026-12-02
 
-Além da divisão uniforme, permitir informar capital, juros, impostos e comissões por parcela, mantendo número/total, capital original e data original. O total da linha é a soma dos componentes. A soma do capital informado não pode superar o original. O registro das parcelas anteriores continua dispensado, conforme 0034.
+A pessoa rejeitou o detalhamento extra por parcela. Juros, impostos e comissões devem ser lançamentos comuns e separados no cartão, com valor, descrição e categoria próprios. Não há formulário ou caminho de escrita para capital/encargos dentro da parcela. Parcelamento uniforme e cadastro a partir de uma parcela intermediária (0034) continuam disponíveis.
 
-`installmentSchedule` contém parcelas consecutivas a partir de `paidInstallments + 1`; pode terminar antes do total do plano. A interface pede a última parcela conhecida e explica que as seguintes não serão criadas nem estimadas. Não calcular uma tabela de amortização nem juros futuros a partir de um único extrato. Relatórios de dívida e previsões incluem somente valores cadastrados; um cadastro parcial não representa o saldo devedor completo do financiamento.
-
-O objeto `installment_breakdown` nullable guarda os quatro componentes em cada transação; `amount_minor` guarda sua soma. Usar os metadados de 0034 para preservar o capital/data originais mesmo sem a primeira parcela. O extrato e a fatura exibem os componentes. O editor protege total/data desses planos para não redistribuir valores explicitamente informados; texto, categoria e notas continuam editáveis. Para corrigir valores antes do pagamento, arquivar e recadastrar o plano.
+O payload antigo `installmentSchedule` é rejeitado, sem convertê-lo silenciosamente em parcelas uniformes. `installmentBreakdown` deixa de ser exposto nas respostas e nas telas. A coluna nullable criada na migração publicada permanece apenas como legado inativo, sem novo preenchimento; migrações aplicadas não são reescritas. Registros legados, se houver, mantêm proteção contra redistribuição financeira. Nenhum lançamento real é apagado ou regravado por esta remoção.
 
 ## Escopo da entrega
 
 Publicação em produção autorizada em 2026-12-02. Migração aditiva aplicada e verificada, sem alteração dos lançamentos reais. Não há importador automático de arquivos bancários.
+
+Revisão posterior à v0.6.0: remoção do detalhamento extra solicitada explicitamente em 2026-12-02. Devoluções permanecem.

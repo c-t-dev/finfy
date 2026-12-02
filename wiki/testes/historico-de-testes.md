@@ -354,3 +354,7 @@ Teste de formulário React com DOM isolado confirma escolha de devolução, valo
 Validação final: 94 testes aprovados (17 shared e 77 web), checagem de tipos, mensagens bilíngues, OpenAPI e build de produção aprovados. Teste do formulário repetido após ajustar seus tipos de eventos, aprovado. Sem deploy. A checagem/build precisou executar fora do sandbox para acessar o cache nativo do SWC no Windows.
 
 Pacote de produção isolado da main: 93 testes aprovados (17 shared e 76 web), mensagens, OpenAPI e build com tipos aprovados. Migração 0010 aditiva aplicada em produção e coluna nullable JSONB verificada, sem regravar lançamentos financeiros.
+
+## 2026-12-02 — remoção do detalhamento extra por parcela
+
+Formulário sem controles de capital/encargos, preservando devolução e parcela inicial. Juros e impostos testados como compras independentes e corretamente somados à fatura, com devolução abatida sem receita bancária. Payload antigo é recusado pela validação e pelo comando. Respostas deixam de expor installmentBreakdown. Dados financeiros e migrações aplicadas preservados. Pacote de produção: 93 testes aprovados (17 shared e 76 web), tipos, traduções, OpenAPI e build aprovados. Teste adicional de integração de agentes na branch local também aprovado.

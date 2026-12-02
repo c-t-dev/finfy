@@ -66,4 +66,4 @@ Primeira cobrança de parcelas por cartão: [0033](0033-primeira-cobranca-de-par
 
 Cadastro a partir de uma parcela intermediária (ex.: 2 de 6): [0034](0034-parcela-inicial-no-cadastro.md).
 
-Devoluções no cartão e parcelas com capital/encargos explícitos: [0035](0035-devolucoes-e-parcelas-do-extrato.md).
+Devoluções no cartão e encargos como lançamentos separados: [0035](0035-devolucoes-e-parcelas-do-extrato.md).

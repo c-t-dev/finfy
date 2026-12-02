@@ -434,8 +434,7 @@
         "invoicePending": "Projected outflow · not paid",
         "invoicePurchasesHint": "Purchases that make up this invoice. They consume budget in their purchase/installment month; payment is shown once in account movements.",
         "editPurchase": "Edit purchase: {description}"
-      },
-      "installmentBreakdown": "Principal {principal} · Interest {interest} · Taxes {tax} · Fees {fees}"
+      }
     },
     "cards": {
       "title": "Credit cards",
@@ -549,16 +548,7 @@
         "kind": "Movement type",
         "purchaseKind": "Purchase",
         "refundKind": "Card refund",
-        "refundHint": "A refund reduces the invoice and category spending. It does not enter the bank account.",
-        "customSchedule": "Enter principal and charges per installment",
-        "scheduleHint": "Enter only known installments. Later installments will not be generated or estimated; the purchase total remains the original principal.",
-        "lastKnown": "Last known installment to record",
-        "principalMinor": "Principal",
-        "interestMinor": "Interest",
-        "taxMinor": "Taxes",
-        "feeMinor": "Fees",
-        "scheduleLocked": "Principal and charges were entered per installment. The original amount and date are protected to avoid redistributing statement amounts.",
-        "scheduleInvalid": "Check installment range and amounts: components must be nonnegative, each installment total must be positive, and total principal cannot exceed the original amount."
+        "refundHint": "A refund reduces the invoice and category spending. It does not enter the bank account."
       },
       "payDialog": {
         "title": "Pay invoice of {month}",

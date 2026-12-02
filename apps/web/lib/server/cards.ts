@@ -398,7 +398,6 @@ async function purchasesOf(tx: Tx, invoiceIdValue: string): Promise<Entry[]> {
     importedPaidInstallments: row.importedPaidInstallments,
     originalPurchaseDate: row.originalPurchaseDate,
     originalPurchaseAmountMinor: row.originalPurchaseAmountMinor,
-    installmentBreakdown: row.installmentBreakdown,
     tagIds: entryTags.get(row.id) ?? [],
     recurrenceId: row.recurrenceId,
     version: row.version,
@@ -477,15 +476,11 @@ async function createPurchaseInTransaction(
 ): Promise<Entry[]> {
   const paidInstallments = input.paidInstallments ?? 0;
   const refund = input.movementKind === "REFUND";
-  const schedule = input.installmentSchedule;
-  if (refund && (input.installments !== 1 || paidInstallments || schedule)) throw new CommandError("invalidInput");
-  if (schedule && (!schedule.length || schedule.length > input.installments - paidInstallments || schedule.some((row, i) => row.number !== paidInstallments + i + 1 || row.number > input.installments ||
-    [row.principalMinor,row.interestMinor,row.taxMinor,row.feeMinor].some(n => !Number.isSafeInteger(n) || n < 0) ||
-    row.principalMinor + row.interestMinor + row.taxMinor + row.feeMinor <= 0 ||
-    row.principalMinor + row.interestMinor + row.taxMinor + row.feeMinor > 10_000_000_000_000) ||
-    schedule.reduce((sum,row) => sum + row.principalMinor,0) > input.amountMinor)) throw new CommandError("invalidInput");
+  // Reject retired payloads instead of silently turning their schedule into equal installments.
+  if ("installmentSchedule" in input) throw new CommandError("invalidInput");
+  if (refund && (input.installments !== 1 || paidInstallments)) throw new CommandError("invalidInput");
   if (!Number.isInteger(paidInstallments) || paidInstallments < 0 || paidInstallments >= input.installments) throw new CommandError("invalidInput");
-  const ids = Array.from({length: schedule?.length ?? input.installments - paidInstallments}, (_, index) =>
+  const ids = Array.from({length: input.installments - paidInstallments}, (_, index) =>
     index === 0 ? input.id : deterministicId("installment", input.id, String(index + paidInstallments + 1)),
   );
   if (await applied(tx, actor, input.mutationId)) {
@@ -506,8 +501,7 @@ async function createPurchaseInTransaction(
   const created: Change[] = [];
   for (const [remainingIndex, id] of ids.entries()) {
     const index = remainingIndex + paidInstallments;
-    const breakdown = schedule?.[remainingIndex];
-    const amount = breakdown ? breakdown.principalMinor + breakdown.interestMinor + breakdown.taxMinor + breakdown.feeMinor : amounts[index];
+    const amount = amounts[index];
     const date = addMonthsToDate(input.transactionDate, index);
     const invoice = await ensureInvoice(tx, actor, card, invoiceForInstallment(date, card.closingDay, card.dueDay, installmentFirstDueMonths), extra);
     await tx.insert(transactions).values({
@@ -520,7 +514,6 @@ async function createPurchaseInTransaction(
       status: "PENDING",
       description: input.description,
       amountMinor: amount,
-      installmentBreakdown: breakdown ? {principalMinor:breakdown.principalMinor,interestMinor:breakdown.interestMinor,taxMinor:breakdown.taxMinor,feeMinor:breakdown.feeMinor} : null,
       transactionDate: date,
       notes: input.notes ?? null,
       installmentGroupId: multiple ? input.id : null,
@@ -528,8 +521,8 @@ async function createPurchaseInTransaction(
       installmentTotal: multiple ? input.installments : null,
       installmentFirstDueMonths,
       importedPaidInstallments: paidInstallments,
-      originalPurchaseDate: paidInstallments || schedule ? input.transactionDate : null,
-      originalPurchaseAmountMinor: paidInstallments || schedule ? input.amountMinor : null,
+      originalPurchaseDate: paidInstallments ? input.transactionDate : null,
+      originalPurchaseAmountMinor: paidInstallments ? input.amountMinor : null,
       createdBy: actor.userId,
       updatedBy: actor.userId,
     });
@@ -548,12 +541,11 @@ async function createPurchaseInTransaction(
           category_id: input.categoryId,
           description: input.description,
           amount_minor: amount,
-          installment_breakdown: breakdown,
           transaction_date: date,
           installment: multiple ? `${index + 1}/${input.installments}` : undefined,
           imported_paid_installments: paidInstallments || undefined,
-          original_purchase_date: paidInstallments || schedule ? input.transactionDate : undefined,
-          original_purchase_amount_minor: paidInstallments || schedule ? input.amountMinor : undefined,
+          original_purchase_date: paidInstallments ? input.transactionDate : undefined,
+          original_purchase_amount_minor: paidInstallments ? input.amountMinor : undefined,
         },
       ),
     });

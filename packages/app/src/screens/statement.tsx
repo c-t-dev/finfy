@@ -465,7 +465,6 @@ export function EntryRow({
           )}
         </div>
         <div className="truncate text-[12px] text-muted-foreground">{subtitle}{entry.type === "CREDIT_CARD_PURCHASE" && <> · {t("purchaseDate", { date: format.dateTime(new Date(`${entry.transactionDate}T12:00:00`), { day: "numeric", month: "short", year: "numeric" }) })}</>}</div>
-        {entry.installmentBreakdown && <div className="text-[11px] text-muted-foreground">{t("installmentBreakdown",{principal:money.format(entry.installmentBreakdown.principalMinor),interest:money.format(entry.installmentBreakdown.interestMinor),tax:money.format(entry.installmentBreakdown.taxMinor),fees:money.format(entry.installmentBreakdown.feeMinor)})}</div>}
         {tagMap && entry.tagIds.some((id) => tagMap.has(id)) && (
           <div className="mt-0.5 flex flex-wrap gap-1">
             {entry.tagIds.map((id) => tagMap.get(id)).filter((tag): tag is Tag => Boolean(tag)).map((tag) => (
