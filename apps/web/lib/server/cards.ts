@@ -394,6 +394,9 @@ async function purchasesOf(tx: Tx, invoiceIdValue: string): Promise<Entry[]> {
     counterpartAccountId: null,
     installmentNumber: row.installmentNumber,
     installmentTotal: row.installmentTotal,
+    importedPaidInstallments: row.importedPaidInstallments,
+    originalPurchaseDate: row.originalPurchaseDate,
+    originalPurchaseAmountMinor: row.originalPurchaseAmountMinor,
     tagIds: entryTags.get(row.id) ?? [],
     recurrenceId: row.recurrenceId,
     version: row.version,
@@ -461,9 +464,11 @@ export async function createPurchase(
   input: CreatePurchaseInput,
 ): Promise<CommandResult<Entry[]>> {
   return runCommand(async (tx) => {
-    const ids = Array.from({ length: input.installments }, (_, index) =>
-      index === 0 ? input.id : deterministicId("installment", input.id, String(index + 1)),
-    );
+    const paidInstallments = input.paidInstallments ?? 0;
+  if (!Number.isInteger(paidInstallments) || paidInstallments < 0 || paidInstallments >= input.installments) throw new CommandError("invalidInput");
+  const ids = Array.from({length: input.installments - paidInstallments}, (_, index) =>
+    index === 0 ? input.id : deterministicId("installment", input.id, String(index + paidInstallments + 1)),
+  );
     if (await applied(tx, actor, input.mutationId)) {
       await requireRole(tx, walletId, actor.userId, "view");
       return purchasesByIds(tx, walletId, ids);
@@ -477,10 +482,11 @@ export async function createPurchase(
 
     const amounts = splitInstallments(input.amountMinor, input.installments);
     const multiple = input.installments > 1;
-    const installmentFirstDueMonths = multiple ? card.installmentFirstDueMonths : null;
+    const installmentFirstDueMonths = multiple ? (input.installmentFirstDueMonths === undefined ? card.installmentFirstDueMonths : input.installmentFirstDueMonths) : null;
     const extra: Change[] = [];
     const created: Change[] = [];
-    for (const [index, id] of ids.entries()) {
+    for (const [remainingIndex, id] of ids.entries()) {
+    const index = remainingIndex + paidInstallments;
       const date = addMonthsToDate(input.transactionDate, index);
       const invoice = await ensureInvoice(tx, actor, card, invoiceForInstallment(date, card.closingDay, card.dueDay, installmentFirstDueMonths), extra);
       await tx.insert(transactions).values({
@@ -499,6 +505,9 @@ export async function createPurchase(
         installmentNumber: multiple ? index + 1 : null,
         installmentTotal: multiple ? input.installments : null,
         installmentFirstDueMonths,
+      importedPaidInstallments: paidInstallments,
+      originalPurchaseDate: paidInstallments ? input.transactionDate : null,
+      originalPurchaseAmountMinor: paidInstallments ? input.amountMinor : null,
         createdBy: actor.userId,
         updatedBy: actor.userId,
       });
@@ -519,6 +528,9 @@ export async function createPurchase(
             amount_minor: amounts[index],
             transaction_date: date,
             installment: multiple ? `${index + 1}/${input.installments}` : undefined,
+          imported_paid_installments: paidInstallments || undefined,
+          original_purchase_date: paidInstallments ? input.transactionDate : undefined,
+          original_purchase_amount_minor: paidInstallments ? input.amountMinor : undefined,
           },
         ),
       });
@@ -620,7 +632,7 @@ export async function updatePurchase(
       if (versions.size !== rows.length || input.baseVersions?.length !== rows.length || rows.some((row) => versions.get(row.id) !== row.version)) {
         throw new CommandError("versionConflict");
       }
-      if (rows.some((row) => row.status === "PAID")) throw new CommandError("invoicePaid");
+      if (rows.some((row) => row.status === "PAID" || row.importedPaidInstallments > 0)) throw new CommandError("invoicePaid");
       if (rows.length !== (rows[0].installmentTotal ?? 1)) throw new CommandError("invalidInput");
       if (input.amountMinor !== undefined && input.amountMinor < rows.length) throw new CommandError("invalidInput");
     }

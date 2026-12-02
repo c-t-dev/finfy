@@ -338,3 +338,9 @@ Validação do candidato de publicação: 88 testes (16 compartilhados e 72 web)
 Candidato isolado a partir da produção: 92 testes passaram (17 compartilhados e 75 web), tipos, mensagens (1010 chaves por idioma), OpenAPI e build Next.js 16.4.6. Integrações de agentes e SMTP em desenvolvimento ficam fora desta release. Migração 0008 aditiva gerada contra o esquema publicado; regras antigas permanecem null e faturas existentes não são remarcadas.
 
 Migração aditiva de produção aplicada em 2026-12-02 pelo migrador Drizzle do candidato. Verificadas as duas colunas nullable installment_first_due_months; sem atualização de lançamentos ou remarcação de faturas.
+
+## 2026-12-02 — Cadastro por parcela inicial
+
+Candidato de produção: 92 testes passaram (17 shared, 75 web), tipos, traduções (1013 chaves), OpenAPI e build. Teste adicional de 2 de 6, 4 de 9, replay, limites de entrada, proteção financeira e dívida comprometida passou. Conferência local mostrou parcela inicial 2 e total 6; cancelada sem gravar. Importação cria apenas parcelas restantes e não recria faturas ou débitos históricos. Migração aditiva com metadados originais, sem atualização de linhas existentes.
+
+Migração de produção para importação de planos aplicada e verificada em 2026-12-02 após autorização explícita. Os três campos novos foram confirmados; nenhuma parcela ou movimento de conta foi alterado pela migração.

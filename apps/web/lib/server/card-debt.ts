@@ -9,6 +9,7 @@ const origin = alias(transactions, "committed_purchase_origin");
 export function committedCardPurchase(asOf: string): SQL {
   return or(
     lte(transactions.transactionDate, asOf),
+    and(isNotNull(transactions.originalPurchaseDate), lte(transactions.originalPurchaseDate, asOf)),
     and(isNotNull(transactions.installmentGroupId), sql`exists (
       select 1 from ${transactions} as ${sql.identifier("committed_purchase_origin")}
       where ${origin.id} = ${transactions.installmentGroupId}

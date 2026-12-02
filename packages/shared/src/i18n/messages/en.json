@@ -541,7 +541,10 @@
         "delete": "Delete purchase",
         "deleteTitle": "Delete this purchase?",
         "deleteBody": "All installments are deleted.",
-        "firstPayment": "Expected first payment: {date}. Budget starts in the purchase month."
+        "firstPayment": "Expected first payment: {date}. Budget starts in the purchase month.",
+        "importHint": "Example: start at installment 2 of 6. Records installments 2 through 6, without recreating earlier installments or account payments.",
+        "importedHint": "Imported plan: {paid} of {total} earlier installments were reported as paid. Original amount and date are protected to preserve this history.",
+        "startingInstallment": "Starting installment"
       },
       "payDialog": {
         "title": "Pay invoice of {month}",

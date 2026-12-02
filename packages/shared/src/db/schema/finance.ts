@@ -258,6 +258,10 @@ export const transactions = pgTable(
     installmentGroupId: uuid("installment_group_id"),
     installmentNumber: smallint("installment_number"),
     installmentTotal: smallint("installment_total"),
+    /** Imported plans retain original totals without replaying settled account movements. */
+    importedPaidInstallments: smallint("imported_paid_installments").notNull().default(0),
+    originalPurchaseDate: date("original_purchase_date", {mode:"string"}),
+    originalPurchaseAmountMinor: bigintNumber("original_purchase_amount_minor"),
     /** Billing policy snapshot; changing the card must not reschedule existing purchases. */
     installmentFirstDueMonths: smallint("installment_first_due_months"),
     type: textEnum("type", TRANSACTION_TYPES).notNull(),

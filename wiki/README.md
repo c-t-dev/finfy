@@ -139,3 +139,5 @@ Orçamento do mês e Movimentações da conta: [decisão 0032](decisoes/0032-orc
 Carregamento do Extrato aguarda preparar as recorrências do período antes de consultar lista e totais: [0032](decisoes/0032-orcamento-e-fluxo-de-caixa.md).
 
 Primeira cobrança de parcelas por cartão: [0033](decisoes/0033-primeira-cobranca-de-parcelas.md).
+
+Cadastro a partir de uma parcela intermediária (ex.: 2 de 6): [0034](decisoes/0034-parcela-inicial-no-cadastro.md).

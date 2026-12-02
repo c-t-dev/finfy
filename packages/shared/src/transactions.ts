@@ -123,6 +123,9 @@ export const entrySchema = z.object({
   counterpartAccountId: z.uuid().nullable(),
   installmentNumber: z.number().int().nullable(),
   installmentTotal: z.number().int().nullable(),
+  importedPaidInstallments: z.number().int().optional(),
+  originalPurchaseDate: isoDate.nullable().optional(),
+  originalPurchaseAmountMinor: z.number().int().nullable().optional(),
   tagIds: z.array(z.uuid()),
   /** Set on occurrences of a recurrence. */
   recurrenceId: z.uuid().nullable(),

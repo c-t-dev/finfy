@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
 import { PGlite } from '@electric-sql/pglite';
+import {eq} from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { users, wallets, walletMembers, syncMutations, accounts, creditCards, creditCardInvoices, userCredentials, categories, transactions } from '@packages/shared/db/schema';
 const require = createRequire(new URL('../package.json', import.meta.url));
@@ -73,6 +74,29 @@ try {
  assert.equal(ordinary.ok,true);
  const ordinaryRows=await pg.query('select i.due_date::text as due_date from transactions t join credit_card_invoices i on i.id=t.invoice_id where t.installment_group_id=$1 order by t.installment_number',[id(65)]);
  assert.deepEqual(ordinaryRows.rows.map((row:any)=>row.due_date),['2026-12-12','2027-01-12','2027-02-12']);
+ // Import already-paid installments without creating their old invoice/account movements.
+ const importedInput={id:id(70),mutationId:id(71),categoryId:category.id,description:'Imported installment plan',amountMinor:15840,transactionDate:'2026-07-30',installments:9,paidInstallments:3,installmentFirstDueMonths:2};
+ const priorInvoiceCount=(await pg.query('select count(*)::int as n from credit_card_invoices where credit_card_id=$1 and due_date < $2',[id(60),'2026-12-01'])).rows;
+ const imported=await cards.createPurchase(actor,id(3),id(60),importedInput);
+ assert.equal(imported.ok,true,JSON.stringify(imported));
+ assert.equal(imported.value.length,6);
+ assert.deepEqual(imported.value.map((row:any)=>row.installmentNumber),[4,5,6,7,8,9]);
+ assert.ok(imported.value.every((row:any)=>row.installmentTotal===9 && row.importedPaidInstallments===3 && row.originalPurchaseDate==='2026-07-30' && row.originalPurchaseAmountMinor===15840));
+ assert.ok(imported.value.every((row:any)=>row.amountMinor===1760));
+ assert.equal(imported.value[0].transactionDate,'2026-10-30');
+ const importedDue=await pg.query<{due_date:string}>('select due_date::text as due_date from credit_card_invoices where id=$1',[imported.value[0].invoiceId]);
+ assert.equal(importedDue.rows[0].due_date,'2026-12-12');
+ assert.deepEqual((await pg.query('select count(*)::int as n from credit_card_invoices where credit_card_id=$1 and due_date < $2',[id(60),'2026-12-01'])).rows,priorInvoiceCount);
+ assert.equal((await cards.createPurchase(actor,id(3),id(60),importedInput)).value.length,6);
+ assert.equal((await cards.createPurchase(actor,id(3),id(60),{...importedInput,id:id(72),mutationId:id(73),paidInstallments:9})).error,'invalidInput');
+ assert.equal((await cards.updatePurchase(actor,id(3),id(60),id(70),{mutationId:id(74),baseVersions:imported.value.map((row:any)=>({id:row.id,version:row.version})),amountMinor:18000})).error,'invoicePaid');
+ assert.equal((await cards.updatePurchase(actor,id(3),id(60),id(70),{mutationId:id(75),description:'Updated imported plan'})).ok,true);
+ const importedDebt=await load('lib/server/card-debt.ts').selectCommittedCardDebt(db,eq(transactions.installmentGroupId,id(70)),'2026-09-01');
+ assert.equal(importedDebt.reduce((sum:number,row:any)=>sum+Number(row.totalMinor),0),10560);
+ const startTwo=await cards.createPurchase(actor,id(3),id(60),{...importedInput,id:id(76),mutationId:id(77),installments:6,paidInstallments:1,amountMinor:12000});
+ assert.equal(startTwo.ok,true);assert.deepEqual(startTwo.value.map((row:any)=>row.installmentNumber),[2,3,4,5,6]);
+ assert.ok(startTwo.value.every((row:any)=>row.installmentTotal===6 && row.amountMinor===2000));
+
  const created=await cards.createPurchase(actor,id(3),id(11),{id:id(20),mutationId:id(21),categoryId:category.id,description:'Synthetic purchase',amountMinor:10000,transactionDate:'2026-01-10',installments:3,notes:null,tagIds:[]});
  assert.equal(created.ok,true,JSON.stringify(created));
  const read=()=>cards.getPurchase(id(1),id(3),id(11),id(20));

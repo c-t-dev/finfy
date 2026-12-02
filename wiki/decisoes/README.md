@@ -63,3 +63,5 @@ A [0022 — Dívida realizada e previsões dos cartões](0022-divida-realizada-e
 - [0032 — Orçamento separado do fluxo de caixa](0032-orcamento-e-fluxo-de-caixa.md): aceita em 2026-12-01; compras e parcelas no orçamento, faturas no caixa.
 
 Primeira cobrança de parcelas por cartão: [0033](0033-primeira-cobranca-de-parcelas.md).
+
+Cadastro a partir de uma parcela intermediária (ex.: 2 de 6): [0034](0034-parcela-inicial-no-cadastro.md).

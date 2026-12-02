@@ -4,6 +4,10 @@
 
 Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publicação, consolidar versão e data conforme a decisão 0015.
 
+## Não publicado
+
+- Cadastro de compras a partir de uma parcela intermediária, como 2 de 6, sem recriar pagamentos antigos.
+
 ## Atualização do Extrato — 2026-12-01
 
 - Orçamento do mês reúne receitas, despesas e resultado; compras no crédito e parcelas consomem orçamento no mês próprio.

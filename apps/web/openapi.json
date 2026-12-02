@@ -927,6 +927,35 @@
               }
             ]
           },
+          "importedPaidInstallments": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "originalPurchaseDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "originalPurchaseAmountMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "tagIds": {
             "type": "array",
             "items": {
@@ -1118,6 +1147,35 @@
                   ]
                 },
                 "installmentTotal": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "importedPaidInstallments": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "originalPurchaseDate": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "originalPurchaseAmountMinor": {
                   "anyOf": [
                     {
                       "type": "integer",
@@ -1438,6 +1496,35 @@
                   ]
                 },
                 "installmentTotal": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "importedPaidInstallments": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "originalPurchaseDate": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "originalPurchaseAmountMinor": {
                   "anyOf": [
                     {
                       "type": "integer",
@@ -2888,6 +2975,35 @@
                     }
                   ]
                 },
+                "importedPaidInstallments": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "originalPurchaseDate": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "originalPurchaseAmountMinor": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "tagIds": {
                   "type": "array",
                   "items": {
@@ -3181,6 +3297,35 @@
                   ]
                 },
                 "installmentTotal": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "importedPaidInstallments": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "originalPurchaseDate": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "originalPurchaseAmountMinor": {
                   "anyOf": [
                     {
                       "type": "integer",
@@ -12255,7 +12400,7 @@
           "cards"
         ],
         "summary": "Create a purchase",
-        "description": "OWNER, ADMIN, EDITOR. With `installments` > 1 the total is split in minor units (leftover on the first); installment k is dated k−1 months later for budget. For billing it uses the card installmentFirstDueMonths policy, copied to each installment; null uses the normal cycle. Single-payment purchases always follow the normal cycle. Answers every installment. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
+        "description": "OWNER, ADMIN, EDITOR. With `installments` > 1 the total is split in minor units (leftover on the first); installment k is dated k−1 months later for budget. For billing it uses the card installmentFirstDueMonths policy, copied to each installment; null uses the normal cycle. Single-payment purchases always follow the normal cycle. Optional paidInstallments skips previously settled installments and only creates remaining rows with original numbering, dates and total metadata. No historical invoices or account payments are recreated. installmentFirstDueMonths can override the card billing policy for this purchase. Answers each newly created installment. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
         "security": [
           {
             "session": []
@@ -12322,6 +12467,23 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 48
+                  },
+                  "paidInstallments": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 47
+                  },
+                  "installmentFirstDueMonths": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "tagIds": {
                     "maxItems": 10,

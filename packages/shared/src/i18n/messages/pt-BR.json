@@ -541,7 +541,10 @@
         "delete": "Apagar compra",
         "deleteTitle": "Apagar esta compra?",
         "deleteBody": "Todas as parcelas são apagadas.",
-        "firstPayment": "Primeira cobrança prevista: {date}. O orçamento começa no mês da compra."
+        "firstPayment": "Primeira cobrança prevista: {date}. O orçamento começa no mês da compra.",
+        "importHint": "Exemplo: parcela inicial 2, total 6. Registra da 2ª à 6ª, sem recriar as anteriores ou pagamentos antigos na conta.",
+        "importedHint": "Plano importado: {paid} de {total} parcelas anteriores já informadas como pagas. Valor e data original ficam protegidos para preservar esse histórico.",
+        "startingInstallment": "Parcela inicial a registrar"
       },
       "payDialog": {
         "title": "Pagar fatura de {month}",

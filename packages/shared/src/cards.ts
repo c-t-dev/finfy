@@ -64,6 +64,9 @@ export const createPurchaseInput = z.object({
   amountMinor: z.number().int().positive().max(AMOUNT_MAX),
   transactionDate: isoDate,
   installments: z.number().int().min(1).max(INSTALLMENTS_MAX),
+  /** Import settled installments without recreating historical account movements. */
+  paidInstallments: z.number().int().min(0).max(INSTALLMENTS_MAX - 1).optional(),
+  installmentFirstDueMonths: z.number().int().min(1).max(12).nullable().optional(),
   /** Applied to every installment, in the same write. */
   tagIds: z.array(z.uuid()).max(10).optional(),
   notes: z.string().trim().max(NOTES_MAX).nullable().optional(),

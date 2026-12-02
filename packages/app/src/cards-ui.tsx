@@ -24,7 +24,7 @@ import { Spinner } from "@packages/ui/components/spinner";
 import { ResourceFeedback } from "./loading";
 import { cn } from "@packages/ui/lib/utils";
 import { ACCOUNT_COLORS, type Account, type AccountColor } from "@packages/shared/accounts";
-import { CARD_NAME_MAX, INSTALLMENTS_MAX, splitInstallments, invoiceForInstallment, type Card, type InvoiceState, type InvoicePurchases } from "@packages/shared/cards";
+import { CARD_NAME_MAX, INSTALLMENTS_MAX, splitInstallments, invoiceForInstallment, addMonthsToDate, type Card, type InvoiceState, type InvoicePurchases } from "@packages/shared/cards";
 import { CARD_BRANDS, type CardBrand } from "@packages/shared/finance";
 import { newId } from "@packages/shared/ids";
 import { can } from "@packages/shared/roles";
@@ -551,17 +551,20 @@ function PurchaseForm({
 }) {
   const t = useTranslations("app.cards.purchase");
   const entries = useTranslations("app.entries");
+  const cardLabels = useTranslations("app.cards.form");
   const common = useTranslations("common");
   const request = useApi();
   const money = useMoney(wallet.currencyCode);
   const format = useFormatter();
-  const originalAmount = purchaseEntries?.reduce((sum, row) => sum + row.amountMinor, 0) ?? entry?.amountMinor ?? 0;
-  const originalDate = purchaseEntries?.[0]?.transactionDate ?? entry?.transactionDate;
-  const financialLocked = purchaseEntries?.some((row) => row.status === "PAID") ?? false;
+  const originalAmount = entry?.originalPurchaseAmountMinor ?? purchaseEntries?.reduce((sum, row) => sum + row.amountMinor, 0) ?? entry?.amountMinor ?? 0;
+  const originalDate = entry?.originalPurchaseDate ?? purchaseEntries?.[0]?.transactionDate ?? entry?.transactionDate;
+  const financialLocked = (entry?.importedPaidInstallments ?? 0) > 0 || (purchaseEntries?.some((row) => row.status === "PAID") ?? false);
   const [description, setDescription] = React.useState(entry?.description ?? "");
   const [amount, setAmount] = React.useState(entry ? money.toInput(originalAmount) : "");
   const [date, setDate] = React.useState(originalDate ?? todayIso());
   const [installments, setInstallments] = React.useState(1);
+  const [startingInstallment, setStartingInstallment] = React.useState("1");
+  const [billingMonths, setBillingMonths] = React.useState(String(card.installmentFirstDueMonths ?? "cycle"));
   const [categoryId, setCategoryId] = React.useState<string | null>(entry?.categoryId ?? null);
   const [notes, setNotes] = React.useState(entry?.notes ?? "");
   const [tagIds, setTagIds] = React.useState<string[]>(entry?.tagIds ?? []);
@@ -606,7 +609,7 @@ function PurchaseForm({
       onSubmit={async (event) => {
         event.preventDefault();
         const trimmedNotes = notes.trim() || null;
-        if (parsed === null || parsed <= 0 || parsed < (purchaseEntries?.length ?? installments)) return setAmountInvalid(true);
+        if ((!entry && (!Number.isInteger((Number(startingInstallment) - 1)) || (Number(startingInstallment) - 1) < 0 || (Number(startingInstallment) - 1) >= installments)) || parsed === null || parsed <= 0 || parsed < (purchaseEntries?.length ?? installments)) return setAmountInvalid(true);
         setAmountInvalid(false);
         if (entry) {
           const patch = Object.fromEntries(
@@ -637,6 +640,8 @@ function PurchaseForm({
             amountMinor: parsed,
             transactionDate: date,
             installments,
+            paidInstallments: (Number(startingInstallment) - 1),
+            installmentFirstDueMonths: billingMonths === "cycle" ? null : Number(billingMonths),
             notes: trimmedNotes,
             tagIds,
           }),
@@ -663,9 +668,18 @@ function PurchaseForm({
             </div>
           </div>
           {amountInvalid && <p className="-mt-2 text-[11px] text-destructive">{t("amountInvalid", { minimum: money.format(purchaseEntries?.length ?? installments) })}</p>}
-          {financialLocked && <p className="text-[12px] text-muted-foreground">{t("paidHint")}</p>}
-          {!entry && <InstallmentsSelect value={installments} onChange={setInstallments} totalMinor={parsed && parsed > 0 ? parsed : null} format={money.format} />}
-          {!entry && installments > 1 && card.closingDay != null && card.dueDay != null && /^\d{4}-\d{2}-\d{2}$/.test(date) && <p className="text-[11px] text-muted-foreground">{t("firstPayment", {date: format.dateTime(new Date(`${invoiceForInstallment(date,card.closingDay,card.dueDay,card.installmentFirstDueMonths).dueDate}T12:00:00`),{day:"numeric",month:"short",year:"numeric"})})}</p>}
+          {financialLocked && !(entry?.importedPaidInstallments) && <p className="text-[12px] text-muted-foreground">{t("paidHint")}</p>}
+          {!entry && <InstallmentsSelect value={installments} onChange={value=>{setInstallments(value);if(Number(startingInstallment)>value)setStartingInstallment("1");}} totalMinor={parsed && parsed > 0 ? parsed : null} format={money.format} />}
+          {!entry && installments > 1 && <div className="space-y-3">
+            <div className="flex flex-col gap-1.5"><Label htmlFor="purchase-start-installment">{t("startingInstallment")}</Label>
+            <Input id="purchase-start-installment" type="number" min={1} max={installments} step={1} value={startingInstallment} onChange={event=>setStartingInstallment(event.target.value)} required />
+            <p className="text-[11px] text-muted-foreground">{t("importHint")}</p></div>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="purchase-billing-months">{cardLabels("installmentFirstDue")}</Label>
+            <Select value={billingMonths} onValueChange={setBillingMonths}><SelectTrigger id="purchase-billing-months"><SelectValue /></SelectTrigger><SelectContent>
+            <SelectItem value="cycle">{cardLabels("normalCycle")}</SelectItem>{Array.from({length:12},(_,i)=>i+1).map(months=><SelectItem key={months} value={String(months)}>{cardLabels("monthsAfterPurchase",{months})}</SelectItem>)}
+            </SelectContent></Select></div></div>}
+          {entry && (entry.importedPaidInstallments ?? 0) > 0 && <p className="text-[11px] text-muted-foreground">{t("importedHint",{paid:entry.importedPaidInstallments!,total:entry.installmentTotal!})}</p>}
+          {!entry && installments > 1 && card.closingDay != null && card.dueDay != null && /^\d{4}-\d{2}-\d{2}$/.test(date) && <p className="text-[11px] text-muted-foreground">{t("firstPayment", {date: format.dateTime(new Date(`${invoiceForInstallment(addMonthsToDate(date,(Number(startingInstallment) - 1)||0),card.closingDay,card.dueDay,billingMonths === "cycle" ? null : Number(billingMonths)).dueDate}T12:00:00`),{day:"numeric",month:"short",year:"numeric"})})}</p>}
       </>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="purchase-description">{entries("form.description")}</Label>

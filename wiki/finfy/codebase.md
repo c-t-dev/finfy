@@ -549,3 +549,7 @@ Statement waits for all recurrence refresh batches for the selected period befor
 Cards expose nullable installmentFirstDueMonths (1–12); null keeps normal billing. New multi-installment purchases snapshot it in transactions.installment_first_due_months. Budget dates remain unchanged. Editing purchase dates uses its saved policy; changing the card never moves existing purchases. Migration 0008_dusty_misty_knight adds nullable columns without rewriting invoices.
 
 Entry and card purchase deletion accept recurrenceScope THIS or THIS_AND_FUTURE. Scoped deletion requires current occurrence version and stops generation before its original occurrenceDate. Earlier, paid and canceled history is preserved, including paid invoices. Locks follow series, invoices and occurrences; all changes and audit are atomic. See decisions 0014 and 0033.
+
+### Imported installment plans (2026-12-02)
+
+Creation accepts paidInstallments and creates only remaining rows, retaining original installment numbering. Transactions snapshot imported_paid_installments (default 0), original_purchase_date and original_purchase_amount_minor (nullable). Existing rows remain unchanged. No historical invoices, payments or account movements are created. The editor uses original metadata and blocks financial changes after settled imports. Committed debt uses the saved purchase date even without a 1/N row. Purchase-specific installmentFirstDueMonths can override the card setting without changing other purchases. Decision 0034.
