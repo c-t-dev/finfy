@@ -346,9 +346,9 @@ function EntryForm({
     if (ok) onSaved();
   };
 
-  const remove = async () => {
+  const remove = async (recurrenceScope: "THIS" | "THIS_AND_FUTURE" = "THIS") => {
     if (!existing) return;
-    const ok = await run(() => request("POST", `${base}/${existing.id}/archive`, { mutationId: newId(), baseVersion: existing.version }));
+    const ok = await run(() => request("POST", `${base}/${existing.id}/archive`, { mutationId: newId(), baseVersion: existing.version, ...(existing.recurrenceId ? {recurrenceScope} : {}) }));
     if (ok) onSaved();
   };
 
@@ -389,18 +389,19 @@ function EntryForm({
   </div>;
   if (confirmingDelete && existing) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         <DialogHeader>
           <DialogTitle>{t("delete.title")}</DialogTitle>
-          <DialogDescription>{kind === "TRANSFER" ? t("delete.transferBody") : t("delete.body")}</DialogDescription>
+          <DialogDescription>{existing?.recurrenceId ? t("delete.scopeBody") : kind === "TRANSFER" ? t("delete.transferBody") : t("delete.body")}</DialogDescription>
         </DialogHeader>
         <WalletErrorMessage failure={failure} />
-        <DialogFooter>
+        <DialogFooter className="min-w-0 sm:flex-col-reverse [&>button]:h-auto [&>button]:min-h-9 [&>button]:w-full [&>button]:whitespace-normal [&>button]:py-2">
           <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>
             {t("delete.cancel")}
           </Button>
+          {existing?.recurrenceId && <Button variant="ghost" className="border border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={pending} onClick={() => void remove("THIS_AND_FUTURE")}>{t("delete.thisAndFuture")}</Button>}
           <Button variant="destructive" disabled={pending} onClick={() => void remove()}>
-            {pending ? <Spinner label={common("loading")} /> : t("delete.confirm")}
+            {pending ? <Spinner label={common("loading")} /> : t(existing?.recurrenceId ? "delete.onlyThis" : "delete.confirm")}
           </Button>
         </DialogFooter>
       </div>

@@ -400,7 +400,10 @@
         "transferBody": "Both sides of the transfer are deleted. The history keeps a record.",
         "body": "The history keeps a record of it.",
         "confirm": "Delete",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "scopeBody": "Delete only this entry, or this and following pending occurrences? Earlier entries and following paid or canceled entries are kept. Deleting following occurrences also stops new ones from this date.",
+        "onlyThis": "Delete only this entry",
+        "thisAndFuture": "Delete this and following pending entries"
       },
       "noAccountsDialog": {
         "title": "First, create an account",
@@ -496,7 +499,11 @@
         "create": "Create card",
         "save": "Save",
         "cancel": "Cancel",
-        "dayInvalid": "Use a day from 1 to 31."
+        "dayInvalid": "Use a day from 1 to 31.",
+        "installmentFirstDue": "First installment payment",
+        "normalCycle": "Normal card cycle",
+        "monthsAfterPurchase": "{months, plural, one {# month after purchase} other {# months after purchase}}",
+        "installmentDueHint": "New purchases with multiple installments only. ActivoBank Fatia starts after 2 months; keep the normal cycle for cards without a grace period. Budget dates and existing purchases stay unchanged."
       },
       "archive": {
         "title": "Archive {name}?",
@@ -533,7 +540,8 @@
         "paidHint": "Reopen all paid invoices for this purchase before changing its amount or date.",
         "delete": "Delete purchase",
         "deleteTitle": "Delete this purchase?",
-        "deleteBody": "All installments are deleted."
+        "deleteBody": "All installments are deleted.",
+        "firstPayment": "Expected first payment: {date}. Budget starts in the purchase month."
       },
       "payDialog": {
         "title": "Pay invoice of {month}",

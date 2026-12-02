@@ -50,6 +50,26 @@ test("occurrences expose live series editing and confirmed cancellation", async 
         onSaved:()=>{saved++;},onClose:()=>{closed++;}})})})));
     return {calls,saved:()=>saved,closed:()=>closed,close:async()=>{await act(async()=>root.unmount());container.remove();}};
   }
+  for (const scope of ["THIS", "THIS_AND_FUTURE"] as const) await t.test("delete asks for scope before writing: "+scope,async()=>{
+    const screen=await mount();
+    try {
+      await act(async()=>button(messages.app.entries.form.delete).click());
+      assert.ok(document.body.textContent?.includes(messages.app.entries.delete.scopeBody));
+      assert.ok(screen.calls.every(call=>call.method==="GET"));
+      await act(async()=>button(scope==="THIS"?messages.app.entries.delete.onlyThis:messages.app.entries.delete.thisAndFuture).click());
+      const writes=screen.calls.filter(call=>call.method==="POST");assert.equal(writes.length,1);
+      assert.ok(writes[0].url.endsWith("/transactions/"+entry.id+"/archive"));
+      assert.equal((writes[0].body as {recurrenceScope:string}).recurrenceScope,scope);
+      assert.equal(screen.saved(),1);
+    } finally {await screen.close();}
+  });
+  await t.test("canceling deletion keeps the occurrence and series",async()=>{
+    const screen=await mount();try {
+      await act(async()=>button(messages.app.entries.form.delete).click());
+      await act(async()=>button(messages.app.entries.delete.cancel).click());
+      assert.ok(document.querySelector("#entry-description"));assert.ok(screen.calls.every(call=>call.method==="GET"));
+    }finally{await screen.close();}
+  });
   await t.test("editing opens the selected live series and returns without a write",async()=>{
     const screen=await mount();
     try {

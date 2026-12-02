@@ -61,3 +61,5 @@ A [0022 — Dívida realizada e previsões dos cartões](0022-divida-realizada-e
 - [0028 — Edição de compras no cartão](0028-edicao-de-compras-no-cartao.md): valor total e data original para toda a compra. Aprovada em 2026-11-06.
 
 - [0032 — Orçamento separado do fluxo de caixa](0032-orcamento-e-fluxo-de-caixa.md): aceita em 2026-12-01; compras e parcelas no orçamento, faturas no caixa.
+
+Primeira cobrança de parcelas por cartão: [0033](0033-primeira-cobranca-de-parcelas.md).

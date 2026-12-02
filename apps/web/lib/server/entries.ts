@@ -1,4 +1,5 @@
 import "server-only";
+import { lockOccurrenceSeries, archiveFollowingOccurrences } from "./recurrence-archive";
 import { selectStatementRows, selectStatementTotals, selectCashFlowInvoices, toEntrySummary } from "./entry-queries";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { accounts, creditCardInvoices, creditCards, recurrences, transactionLinks, transactions } from "@packages/shared/db/schema";
@@ -442,7 +443,9 @@ export async function archiveEntry(
     const replayed = await replay(tx, actor, input.mutationId, walletId, entryId);
     if (replayed) return replayed;
     await requireRole(tx, walletId, actor.userId, "deleteEntries");
+    if (input.recurrenceScope === "THIS_AND_FUTURE") await lockOccurrenceSeries(tx, walletId, entryId);
     const row = await loadForWrite(tx, walletId, entryId);
+    if (input.recurrenceScope === "THIS_AND_FUTURE" && input.baseVersion !== row.version) throw new CommandError("versionConflict");
     if (!["INCOME", "EXPENSE", "TRANSFER_IN", "TRANSFER_OUT"].includes(row.type)) throw new CommandError("forbidden");
     const transfer = await otherLeg(tx, row);
 
@@ -450,7 +453,7 @@ export async function archiveEntry(
     const ids = transfer ? [entryId, transfer.other.id] : [entryId];
     await tx.update(transactions).set(archive).where(inArray(transactions.id, ids));
     const archived = diff({ archived: false }, { archived: true });
-    const extra: Change[] = [];
+    const extra: Change[] = input.recurrenceScope === "THIS_AND_FUTURE" ? await archiveFollowingOccurrences(tx, actor, row) : [];
     if (transfer) {
       await tx
         .update(transactionLinks)

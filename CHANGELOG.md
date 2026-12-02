@@ -1,6 +1,6 @@
 # Histórico de alterações
 
-> Última atualização: 2026-12-01
+> Última atualização: 2026-12-02
 
 Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publicação, consolidar versão e data conforme a decisão 0015.
 
@@ -11,34 +11,28 @@ Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publi
 - Compras podem ser editadas na fatura expandida e no orçamento, com atualização dos totais.
 - Sem migração de banco.
 
-## Correção do carregamento do Extrato — 2026-12-01
+## v0.5.0 — 2026-12-02
 
-- Ao trocar de período, aguarda a preparação das recorrências antes de consultar lista e totais, evitando valores parciais. Falhas permitem nova tentativa.
+## Novidades
 
-## Não publicado
+- Extrato separado em **Orçamento do mês** e **Movimentações da conta**. Compras e parcelas consomem orçamento no mês próprio; pagamentos de faturas não duplicam gastos.
+- Faturas em aberto aparecem uma única vez no caixa, com composição expansível, edição das compras e confirmação de pagamento integral.
+- Edição de lançamentos recorrentes pergunta se deve alterar só este ou também os próximos pendentes.
+- Exclusão de recorrências permite apagar só esta ocorrência ou também as próximas pendentes, interrompendo novas gerações e preservando o histórico pago.
+- Primeira cobrança de compras parceladas configurável por cartão: ciclo normal ou um número de meses após a compra, incluindo dois meses para ActivoBank Fatia. O orçamento continua começando na compra.
 
-### Melhorias
+## Correções
 
-- Preparação local do OTP por e-mail com modelos em português e inglês, transporte de teste em memória e processamento de fila com reenvio limitado, expiração e limpeza dos códigos. O envio real e a exigência de verificação continuam desativados.
+- A troca de mês aguarda a preparação das recorrências antes de consultar lista e totais, evitando resultados parciais.
+- Confirmações de exclusão adaptadas a telas estreitas; ação de remover próximas ocorrências com contorno vermelho.
+- Configurações futuras do cartão preservam a regra de cobrança já salva nas compras existentes.
 
-## v0.5.0 — 2026-12-01
+## Banco e compatibilidade
 
-### Melhorias
-
-- Ao salvar um lançamento recorrente, escolher entre alterar só este ou também os próximos pendentes.
-- Valor, descrição, categoria e conta podem ser aplicados à ocorrência selecionada, às próximas pendências e ao modelo que gera os lançamentos futuros.
-- Lançamentos anteriores, futuros já pagos, cancelados e arquivados são preservados. Data, pagamento, tags e observações continuam individuais.
-
-### Segurança e compatibilidade
-
-- Atualização da ocorrência, da série e das próximas pendências em uma única transação, com verificação de acesso, versão atual e auditoria.
-- Sem migração de banco; Next.js 16.4.6 mantido.
-
-
-### Validação
-
-- 76 testes aprovados, tipos, traduções, OpenAPI e build de produção aprovados.
-- Testes incluem propagação, preservação do histórico, uso único da requisição, versão desatualizada e rollback em falha de escrita.
+- Migração aditiva: duas colunas opcionais para a primeira cobrança de parcelas, sem remarcação automática de compras existentes.
+- Cartões existentes mantêm o ciclo normal até configurar a nova opção. Compras à vista continuam no ciclo normal.
+- Juros e impostos de parcelamentos não são calculados automaticamente.
+- Next.js permanece em 16.4.6.
 
 ## v0.4.1 — 2026-12-01
 

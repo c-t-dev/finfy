@@ -1,6 +1,6 @@
 # 0014 — Registrar só as prestações por recorrência
 
-> Status: Aceita · Decidido em 2026-10-26 · Última atualização: 2026-12-01
+> Status: Aceita · Decidido em 2026-10-26 · Última atualização: 2026-12-02
 
 ## Contexto
 
@@ -29,9 +29,18 @@ Ao abrir um lançamento já recorrente no Extrato ou na Início, oferecer `Edita
 Uma série sem prazo deve aparecer no mês futuro consultado. Os 90 dias são a janela inicial, não um limite de navegação. O Extrato primeiro atualiza essa janela e depois solicita cada mês necessário até o fim do período consultado. O refresh aceita `month` opcional (`YYYY-MM`), com criação limitada a esse mês; cartões também consideram as compras do mês anterior que podem compor a fatura consultada. Não são criadas ocorrências passadas ou já excluídas. Datas além do término da série e séries encerradas são respeitadas.
 
 As ocorrências geradas ficam pendentes, auditadas e editáveis pelo caminho de escrita existente. Consultar novamente não duplica lançamentos. Edições de série preservam e atualizam os meses futuros já materializados; encerramento continua removendo só pendências futuras. A Home exclui da simulação as datas que já têm uma ocorrência armazenada, inclusive excluída ou cancelada, evitando duplicação ou ressurgimento de valores. Intervalos personalizados são preenchidos mês a mês; a navegação cancelada interrompe as solicitações restantes. Falha de geração exibe tentativa novamente em vez de afirmar que um extrato vazio terminou de carregar.
-
 ## Alcance da edição de um lançamento recorrente (2026-12-01)
 
 Ao salvar um lançamento recorrente, perguntar `Só este lançamento` ou `Este e os próximos pendentes`. Voltar mantém o formulário e não grava. A segunda escolha aplica somente os campos compartilhados alterados: valor, descrição, categoria e conta. Data, pagamento, tags e observações continuam individuais, como explicado na pergunta. Ocorrências anteriores à selecionada, posteriores já pagas, canceladas ou arquivadas são preservadas.
 
 A API recebe `recurrenceScope` opcional (`THIS` por padrão, `THIS_AND_FUTURE` para propagação) no PATCH do lançamento. A propagação exige a versão atual do lançamento, acesso atual e série ativa na mesma carteira. Lançamento selecionado, modelo da série, próximas pendências e auditoria são alterados na mesma transação. Primeiro materializar com os valores antigos as datas futuras anteriores à ocorrência selecionada, inclusive meses ainda não visitados; depois atualizar o modelo para a geração posterior. A frequência e o dia original da série não mudam com essa escolha. Sem mudança de esquema.
+
+## Exclusão pelo lançamento (2026-12-02)
+
+Ao apagar uma ocorrência, perguntar `Apagar só este` ou `Apagar este e os próximos pendentes`. Cancelar não grava. A primeira opção mantém a série. A segunda arquiva a ocorrência selecionada e as posteriores pendentes, e limita a série à véspera da data original da ocorrência selecionada. Se for a primeira, arquiva a série. Preservar ocorrências anteriores, posteriores pagas, canceladas e já arquivadas. Em cartões, preservar compras de faturas pagas; continua proibido apagar uma compra selecionada de fatura paga. O corte usa occurrenceDate, mesmo quando a pessoa moveu a data do lançamento.
+
+As duas APIs de exclusão aceitam recurrenceScope opcional (`THIS` padrão; `THIS_AND_FUTURE` para corte), com baseVersion atual obrigatório para corte. Acesso, carteira e série ativa são conferidos no servidor. Bloquear série antes das ocorrências; em cartões, bloquear faturas antes das compras para coordenar pagamentos. Corte, arquivamentos e auditoria usam a mesma transação e são idempotentes. Sem migração de esquema.
+
+As confirmações de exclusão usam ações empilhadas em todas as larguras, com texto dos botões quebrável e largura limitada ao popup, para evitar rolagem horizontal.
+
+A ação de apagar esta e as próximas pendentes usa botão outline com contorno e texto vermelhos.

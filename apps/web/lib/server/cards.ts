@@ -1,10 +1,12 @@
 import "server-only";
+import { lockOccurrenceSeries, archiveFollowingOccurrences } from "./recurrence-archive";
 import { selectCommittedCardDebt } from "./card-debt";
 import { cardPaymentOverview } from "./card-overview";
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
 import {
   addMonthsToDate,
   invoiceForDate,
+  invoiceForInstallment,
   invoicePeriod,
   invoiceState,
   splitInstallments,
@@ -128,6 +130,7 @@ async function selectCards(db: Db, where: SQL | undefined): Promise<Card[]> {
       limitMinor: row.limitMinor,
       closingDay: row.closingDay,
       dueDay: row.dueDay,
+      installmentFirstDueMonths: row.installmentFirstDueMonths,
       color: (row.color ?? "blue") as AccountColor,
       usedMinor: unpaid
         .filter((invoice) => invoice.creditCardId === row.id)
@@ -222,6 +225,7 @@ export async function createCard(actor: Actor, walletId: string, input: CreateCa
             limit_minor: input.limitMinor,
             closing_day: input.closingDay,
             due_day: input.dueDay,
+        installment_first_due_months: input.installmentFirstDueMonths,
             color: input.color,
           },
         ),
@@ -248,6 +252,7 @@ export async function updateCard(actor: Actor, walletId: string, cardId: string,
         limit_minor: row.limitMinor,
         closing_day: row.closingDay,
         due_day: row.dueDay,
+        installment_first_due_months: row.installmentFirstDueMonths,
         color: row.color,
       },
       {
@@ -257,10 +262,11 @@ export async function updateCard(actor: Actor, walletId: string, cardId: string,
         limit_minor: input.limitMinor,
         closing_day: input.closingDay,
         due_day: input.dueDay,
+        installment_first_due_months: input.installmentFirstDueMonths,
         color: input.color,
       },
     );
-    const critical = ["payment_account_id", "limit_minor", "closing_day", "due_day"];
+    const critical = ["payment_account_id", "limit_minor", "closing_day", "due_day", "installment_first_due_months"];
     if (critical.some((field) => changes[field]) && input.baseVersion !== row.version) throw new CommandError("versionConflict");
     if (Object.keys(changes).length === 0) return cardById(tx, walletId, cardId);
     if (changes.payment_account_id) await usableAccount(tx, walletId, input.paymentAccountId!);
@@ -471,11 +477,12 @@ export async function createPurchase(
 
     const amounts = splitInstallments(input.amountMinor, input.installments);
     const multiple = input.installments > 1;
+    const installmentFirstDueMonths = multiple ? card.installmentFirstDueMonths : null;
     const extra: Change[] = [];
     const created: Change[] = [];
     for (const [index, id] of ids.entries()) {
       const date = addMonthsToDate(input.transactionDate, index);
-      const invoice = await ensureInvoice(tx, actor, card, invoiceForDate(date, card.closingDay, card.dueDay), extra);
+      const invoice = await ensureInvoice(tx, actor, card, invoiceForInstallment(date, card.closingDay, card.dueDay, installmentFirstDueMonths), extra);
       await tx.insert(transactions).values({
         id,
         walletId,
@@ -491,6 +498,7 @@ export async function createPurchase(
         installmentGroupId: multiple ? input.id : null,
         installmentNumber: multiple ? index + 1 : null,
         installmentTotal: multiple ? input.installments : null,
+        installmentFirstDueMonths,
         createdBy: actor.userId,
         updatedBy: actor.userId,
       });
@@ -597,7 +605,7 @@ export async function updatePurchase(
       const invoiceIds = new Set(initial.flatMap((row) => row.invoiceId ? [row.invoiceId] : []));
       for (const row of input.transactionDate === undefined ? [] : initial) {
         const date = input.transactionDate === undefined ? row.transactionDate : addMonthsToDate(input.transactionDate, (row.installmentNumber ?? 1) - 1);
-        invoiceIds.add(invoiceId(cardId, invoiceForDate(date, card.closingDay, card.dueDay)));
+        invoiceIds.add(invoiceId(cardId, invoiceForInstallment(date, card.closingDay, card.dueDay, row.installmentFirstDueMonths)));
       }
       if (invoiceIds.size) {
         const invoices = await tx.select().from(creditCardInvoices)
@@ -624,7 +632,7 @@ export async function updatePurchase(
     const amounts = input.amountMinor === undefined ? null : splitInstallments(input.amountMinor, rows.length);
     for (const [index, row] of rows.entries()) {
       const date = input.transactionDate === undefined ? row.transactionDate : addMonthsToDate(input.transactionDate, (row.installmentNumber ?? 1) - 1);
-      const invoice = input.transactionDate !== undefined ? await ensureInvoice(tx, actor, card!, invoiceForDate(date, card!.closingDay, card!.dueDay), extra) : null;
+      const invoice = input.transactionDate !== undefined ? await ensureInvoice(tx, actor, card!, invoiceForInstallment(date, card!.closingDay, card!.dueDay, row.installmentFirstDueMonths), extra) : null;
       const fieldChanges = diff(
         { description: row.description, category_id: row.categoryId, notes: row.notes, amount_minor: row.amountMinor, transaction_date: row.transactionDate, invoice_id: row.invoiceId },
         { description: input.description, category_id: input.categoryId, notes: input.notes, amount_minor: amounts?.[index], transaction_date: input.transactionDate === undefined ? undefined : date, invoice_id: invoice?.id },
@@ -664,7 +672,10 @@ export async function archivePurchase(
   return runCommand(async (tx) => {
     if (await applied(tx, actor, input.mutationId)) return null;
     await requireRole(tx, walletId, actor.userId, "deleteEntries");
+    if (input.recurrenceScope === "THIS_AND_FUTURE") await lockOccurrenceSeries(tx, walletId, entryId);
     const rows = await purchaseGroup(tx, walletId, cardId, entryId);
+    const selected = rows.find(row => row.id === entryId)!;
+    if (input.recurrenceScope === "THIS_AND_FUTURE" && input.baseVersion !== selected.version) throw new CommandError("versionConflict");
     const invoiceIds = [...new Set(rows.map((row) => row.invoiceId).filter((id): id is string => Boolean(id)))];
     const paid = invoiceIds.length
       ? await tx
@@ -687,6 +698,7 @@ export async function archivePurchase(
       action: "ARCHIVE",
       changes: diff({ archived: false }, { archived: true }),
     }));
+    if (input.recurrenceScope === "THIS_AND_FUTURE") rest.push(...await archiveFollowingOccurrences(tx, actor, selected));
     await recordMutation(tx, actor, { mutationId: input.mutationId }, first, rest);
     return null;
   });

@@ -92,6 +92,8 @@ export const creditCards = pgTable(
     limitMinor: bigintNumber("limit_minor").notNull().default(0),
     closingDay: smallint("closing_day").notNull(),
     dueDay: smallint("due_day").notNull(),
+    /** Null follows the normal cycle; otherwise first installment due month relative to purchase. */
+    installmentFirstDueMonths: smallint("installment_first_due_months"),
     color: text("color"),
   },
   (t) => [
@@ -99,6 +101,7 @@ export const creditCards = pgTable(
     sameWallet("credit_cards_payment_account_fk", t, t.paymentAccountId, accounts),
     enumCheck("credit_cards_brand_check", t.brand, CARD_BRANDS),
     check("credit_cards_limit_check", sql`${t.limitMinor} >= 0`),
+    check("credit_cards_installment_due_check", sql`${t.installmentFirstDueMonths} is null or ${t.installmentFirstDueMonths} between 1 and 12`),
     check("credit_cards_closing_day_check", sql`${t.closingDay} between 1 and 31`),
     check("credit_cards_due_day_check", sql`${t.dueDay} between 1 and 31`),
   ],
@@ -255,6 +258,8 @@ export const transactions = pgTable(
     installmentGroupId: uuid("installment_group_id"),
     installmentNumber: smallint("installment_number"),
     installmentTotal: smallint("installment_total"),
+    /** Billing policy snapshot; changing the card must not reschedule existing purchases. */
+    installmentFirstDueMonths: smallint("installment_first_due_months"),
     type: textEnum("type", TRANSACTION_TYPES).notNull(),
     status: textEnum("status", TRANSACTION_STATUSES).notNull(),
     description: text("description").notNull(),

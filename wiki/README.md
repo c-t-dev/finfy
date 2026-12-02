@@ -137,3 +137,5 @@ Edição de recorrências pergunta o alcance ao salvar: [decisão 0014](decisoes
 Orçamento do mês e Movimentações da conta: [decisão 0032](decisoes/0032-orcamento-e-fluxo-de-caixa.md). Compras das faturas podem ser editadas pelo Extrato ([0028](decisoes/0028-edicao-de-compras-no-cartao.md)).
 
 Carregamento do Extrato aguarda preparar as recorrências do período antes de consultar lista e totais: [0032](decisoes/0032-orcamento-e-fluxo-de-caixa.md).
+
+Primeira cobrança de parcelas por cartão: [0033](decisoes/0033-primeira-cobranca-de-parcelas.md).

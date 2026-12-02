@@ -400,7 +400,10 @@
         "transferBody": "Os dois lados da transferência são apagados. O histórico guarda o registro.",
         "body": "O histórico guarda o registro.",
         "confirm": "Apagar",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "scopeBody": "Apagar só este lançamento ou também os próximos pendentes? Os anteriores e os próximos já pagos ou cancelados são mantidos. Apagar os próximos também interrompe a geração a partir desta ocorrência.",
+        "onlyThis": "Apagar só este",
+        "thisAndFuture": "Apagar este e os próximos pendentes"
       },
       "noAccountsDialog": {
         "title": "Primeiro, crie uma conta",
@@ -496,7 +499,11 @@
         "create": "Criar cartão",
         "save": "Salvar",
         "cancel": "Cancelar",
-        "dayInvalid": "Use um dia de 1 a 31."
+        "dayInvalid": "Use um dia de 1 a 31.",
+        "installmentFirstDue": "Primeira cobrança de compras parceladas",
+        "normalCycle": "Ciclo normal do cartão",
+        "monthsAfterPurchase": "{months, plural, one {# mês após a compra} other {# meses após a compra}}",
+        "installmentDueHint": "Só compras novas em mais de uma parcela. O Fatia do ActivoBank começa em 2 meses; mantenha o ciclo normal nos cartões sem essa carência. Orçamento e compras existentes não mudam."
       },
       "archive": {
         "title": "Arquivar {name}?",
@@ -533,7 +540,8 @@
         "paidHint": "Reabra as faturas pagas desta compra antes de alterar o valor ou a data.",
         "delete": "Apagar compra",
         "deleteTitle": "Apagar esta compra?",
-        "deleteBody": "Todas as parcelas são apagadas."
+        "deleteBody": "Todas as parcelas são apagadas.",
+        "firstPayment": "Primeira cobrança prevista: {date}. O orçamento começa no mês da compra."
       },
       "payDialog": {
         "title": "Pagar fatura de {month}",

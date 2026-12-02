@@ -1,6 +1,6 @@
 # finfy — Codebase
 
-> Last updated: 2026-12-01
+> Last updated: 2026-12-02
 
 How the code is organized and how to run it. The reasons behind each choice are in the decisions: [0008](../decisoes/0008-linguagem-visual.md) (UI), [0009](../decisoes/0009-react-tauri-capacitor.md) (clients), [0010](../decisoes/0010-nextjs-na-vercel.md) (Next.js on Vercel, Drizzle), [0011](../decisoes/0011-traducoes.md) (translations).
 
@@ -543,3 +543,9 @@ Recurring entry saves show an explicit scope choice. The existing transaction PA
 ### Statement recurrence preparation (2026-12-01)
 
 Statement waits for all recurrence refresh batches for the selected period before fetching entries and totals. Preparation failures offer retry without displaying incomplete results. After preparation, both reads remain independent.
+
+### Installment first payment and scoped deletion (2026-12-02)
+
+Cards expose nullable installmentFirstDueMonths (1–12); null keeps normal billing. New multi-installment purchases snapshot it in transactions.installment_first_due_months. Budget dates remain unchanged. Editing purchase dates uses its saved policy; changing the card never moves existing purchases. Migration 0008_dusty_misty_knight adds nullable columns without rewriting invoices.
+
+Entry and card purchase deletion accept recurrenceScope THIS or THIS_AND_FUTURE. Scoped deletion requires current occurrence version and stops generation before its original occurrenceDate. Earlier, paid and canceled history is preserved, including paid invoices. Locks follow series, invoices and occurrences; all changes and audit are atomic. See decisions 0014 and 0033.

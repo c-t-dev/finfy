@@ -721,7 +721,7 @@ export function buildOpenApi(serverUrl = "http://localhost:3000") {
         post: {
           tags: ["transactions"],
           summary: "Delete (archive) an entry",
-          description: `OWNER, ADMIN, EDITOR. Both legs of a transfer go together; the audit log keeps the record. ${originNote}`,
+          description: `OWNER, ADMIN, EDITOR. Optional recurrenceScope THIS (default) or THIS_AND_FUTURE. The latter requires the current baseVersion and an active recurrence, archives this entry and later pending occurrences, and stops generation from its original occurrence date. Earlier, later paid and canceled entries are preserved. All changes and audit are atomic. Both legs of a transfer go together; the audit log keeps the record. ${originNote}`,
           security: [{ session: [] }],
           parameters: [walletIdParam, entryIdParam],
           requestBody: body(entryStateInput),
@@ -803,10 +803,10 @@ function cardPaths() {
         parameters: [walletIdParam, { name: "archived", in: "query", required: false, schema: { type: "string", enum: ["0", "1"] } }],
         responses: { 200: response("The cards.", ref("CardList")), ...walletErrors("notFound") },
       },
-      post: cardWrite("Create a card", "OWNER, ADMIN, EDITOR. `paymentAccountId` is the account that usually pays the invoices.", [walletIdParam], createCardInput, { 201: response("The card.", ref("Card")) }, ["invalidInput", "forbidden", "notFound"]),
+      post: cardWrite("Create a card", "OWNER, ADMIN, EDITOR. `paymentAccountId` is the account that usually pays the invoices. Optional installmentFirstDueMonths (1–12, null for normal cycle) configures the first due month of new purchases with multiple installments.", [walletIdParam], createCardInput, { 201: response("The card.", ref("Card")) }, ["invalidInput", "forbidden", "notFound"]),
     },
     "/api/wallets/{id}/cards/{cardId}": {
-      patch: cardWrite("Edit a card", "Name, brand, color: the last write wins. Limit, days and paying account need the latest version. New days apply to invoices opened afterwards.", card, updateCardInput, { 200: response("The card.", ref("Card")) }, ["invalidInput", "forbidden", "notFound", "versionConflict"]),
+      patch: cardWrite("Edit a card", "Name, brand, color: the last write wins. Limit, days and paying account need the latest version. New days apply to invoices opened afterwards. installmentFirstDueMonths is financial and requires the current version; it only affects new multi-installment purchases. Existing purchases retain their snapshot.", card, updateCardInput, { 200: response("The card.", ref("Card")) }, ["invalidInput", "forbidden", "notFound", "versionConflict"]),
     },
     "/api/wallets/{id}/cards/{cardId}/archive": {
       post: cardWrite("Archive a card", "Invoices and purchases are kept.", card, cardStateInput, { 200: response("The card.", ref("Card")) }, ["invalidInput", "forbidden", "notFound"]),
@@ -841,7 +841,7 @@ function cardPaths() {
       post: cardWrite("Reopen a paid invoice", "Deletes the payment entry; the invoice and its purchases are open again.", invoice, reopenInvoiceInput, { 200: response("The invoice.", ref("Invoice")) }, ["invalidInput", "forbidden", "notFound"]),
     },
     "/api/wallets/{id}/cards/{cardId}/purchases": {
-      post: cardWrite("Create a purchase", "OWNER, ADMIN, EDITOR. With `installments` > 1 the total is split in minor units (leftover on the first); installment k is dated k−1 months later and goes to that date's invoice. Answers every installment.", [walletIdParam, cardIdParam], createPurchaseInput, { 201: response("The installments.", { type: "array", items: ref("Entry") }) }, ["invalidInput", "forbidden", "notFound", "invoicePaid"]),
+      post: cardWrite("Create a purchase", "OWNER, ADMIN, EDITOR. With `installments` > 1 the total is split in minor units (leftover on the first); installment k is dated k−1 months later for budget. For billing it uses the card installmentFirstDueMonths policy, copied to each installment; null uses the normal cycle. Single-payment purchases always follow the normal cycle. Answers every installment.", [walletIdParam, cardIdParam], createPurchaseInput, { 201: response("The installments.", { type: "array", items: ref("Entry") }) }, ["invalidInput", "forbidden", "notFound", "invoicePaid"]),
     },
     "/api/wallets/{id}/cards/{cardId}/purchases/{entryId}": {
       get: {
@@ -852,7 +852,7 @@ function cardPaths() {
       patch: cardWrite("Edit a purchase", "Text fields apply to every installment, last-write-wins. amountMinor is the total purchase value; transactionDate is its original date. Financial changes require baseVersions for every installment, redistribute integer cents, and move installments to the corresponding unpaid invoices. Any paid source or destination invoice refuses financial changes; reopen it first. Installment count is unchanged.", purchase, updatePurchaseInput, { 204: response("Saved.") }, ["invalidInput", "forbidden", "notFound", "versionConflict", "invoicePaid"]),
     },
     "/api/wallets/{id}/cards/{cardId}/purchases/{entryId}/archive": {
-      post: cardWrite("Delete a purchase", "Deletes every installment; refused when one is on a paid invoice.", purchase, purchaseStateInput, { 204: response("Deleted.") }, ["invalidInput", "forbidden", "notFound", "invoicePaid"]),
+      post: cardWrite("Delete a purchase", "Deletes every installment; refused when one is on a paid invoice. Optional recurrenceScope THIS (default) or THIS_AND_FUTURE; future deletion requires current baseVersion and an active recurrence, stops new generation at the original occurrence date, and archives later pending occurrences except those on paid invoices. Earlier and settled history is preserved atomically with audit.", purchase, purchaseStateInput, { 204: response("Deleted.") }, ["invalidInput", "forbidden", "notFound", "invoicePaid", "versionConflict"]),
     },
   };
 }

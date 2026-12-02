@@ -332,3 +332,9 @@ Candidato isolado a partir de main: 87 testes passaram (16 compartilhados e 71 w
 Regressão cobre preparação pendente, troca de mês, falha e nova tentativa. Lista e totais só são consultados após concluir a preparação, mantendo carregamento independente em seguida.
 
 Validação do candidato de publicação: 88 testes (16 compartilhados e 72 web), tipos, traduções, OpenAPI e build Next.js 16.4.6 passaram. Sem migração de banco.
+
+## 2026-12-02 — Candidato v0.5.0
+
+Candidato isolado a partir da produção: 92 testes passaram (17 compartilhados e 75 web), tipos, mensagens (1010 chaves por idioma), OpenAPI e build Next.js 16.4.6. Integrações de agentes e SMTP em desenvolvimento ficam fora desta release. Migração 0008 aditiva gerada contra o esquema publicado; regras antigas permanecem null e faturas existentes não são remarcadas.
+
+Migração aditiva de produção aplicada em 2026-12-02 pelo migrador Drizzle do candidato. Verificadas as duas colunas nullable installment_first_due_months; sem atualização de lançamentos ou remarcação de faturas.

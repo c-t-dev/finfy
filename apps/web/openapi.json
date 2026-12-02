@@ -1665,6 +1665,18 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "installmentFirstDueMonths": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "color": {
             "type": "string",
             "enum": [
@@ -2073,6 +2085,18 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "installmentFirstDueMonths": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 12
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "color": {
                   "type": "string",
@@ -10488,7 +10512,7 @@
           "transactions"
         ],
         "summary": "Delete (archive) an entry",
-        "description": "OWNER, ADMIN, EDITOR. Both legs of a transfer go together; the audit log keeps the record. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
+        "description": "OWNER, ADMIN, EDITOR. Optional recurrenceScope THIS (default) or THIS_AND_FUTURE. The latter requires the current baseVersion and an active recurrence, archives this entry and later pending occurrences, and stops generation from its original occurrence date. Earlier, later paid and canceled entries are preserved. All changes and audit are atomic. Both legs of a transfer go together; the audit log keeps the record. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
         "security": [
           {
             "session": []
@@ -10530,6 +10554,13 @@
                     "type": "integer",
                     "exclusiveMinimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "recurrenceScope": {
+                    "type": "string",
+                    "enum": [
+                      "THIS",
+                      "THIS_AND_FUTURE"
+                    ]
                   }
                 },
                 "required": [
@@ -10770,7 +10801,7 @@
           "cards"
         ],
         "summary": "Create a card",
-        "description": "OWNER, ADMIN, EDITOR. `paymentAccountId` is the account that usually pays the invoices. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
+        "description": "OWNER, ADMIN, EDITOR. `paymentAccountId` is the account that usually pays the invoices. Optional installmentFirstDueMonths (1–12, null for normal cycle) configures the first due month of new purchases with multiple installments. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
         "security": [
           {
             "session": []
@@ -10839,6 +10870,18 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 31
+                  },
+                  "installmentFirstDueMonths": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "color": {
                     "type": "string",
@@ -10980,7 +11023,7 @@
           "cards"
         ],
         "summary": "Edit a card",
-        "description": "Name, brand, color: the last write wins. Limit, days and paying account need the latest version. New days apply to invoices opened afterwards. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
+        "description": "Name, brand, color: the last write wins. Limit, days and paying account need the latest version. New days apply to invoices opened afterwards. installmentFirstDueMonths is financial and requires the current version; it only affects new multi-installment purchases. Existing purchases retain their snapshot. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
         "security": [
           {
             "session": []
@@ -11058,6 +11101,18 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 31
+                  },
+                  "installmentFirstDueMonths": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "color": {
                     "type": "string",
@@ -12200,7 +12255,7 @@
           "cards"
         ],
         "summary": "Create a purchase",
-        "description": "OWNER, ADMIN, EDITOR. With `installments` > 1 the total is split in minor units (leftover on the first); installment k is dated k−1 months later and goes to that date's invoice. Answers every installment. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
+        "description": "OWNER, ADMIN, EDITOR. With `installments` > 1 the total is split in minor units (leftover on the first); installment k is dated k−1 months later for budget. For billing it uses the card installmentFirstDueMonths policy, copied to each installment; null uses the normal cycle. Single-payment purchases always follow the normal cycle. Answers every installment. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
         "security": [
           {
             "session": []
@@ -12792,7 +12847,7 @@
           "cards"
         ],
         "summary": "Delete a purchase",
-        "description": "Deletes every installment; refused when one is on a paid invoice. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
+        "description": "Deletes every installment; refused when one is on a paid invoice. Optional recurrenceScope THIS (default) or THIS_AND_FUTURE; future deletion requires current baseVersion and an active recurrence, stops new generation at the original occurrence date, and archives later pending occurrences except those on paid invoices. Earlier and settled history is preserved atomically with audit. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
         "security": [
           {
             "session": []
@@ -12838,6 +12893,18 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "recurrenceScope": {
+                    "type": "string",
+                    "enum": [
+                      "THIS",
+                      "THIS_AND_FUTURE"
+                    ]
+                  },
+                  "baseVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
@@ -12925,7 +12992,7 @@
             }
           },
           "409": {
-            "description": "The invoice is paid; reopen it first.",
+            "description": "The invoice is paid; reopen it first. The row changed since `baseVersion`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12934,7 +13001,8 @@
                     "error": {
                       "type": "string",
                       "enum": [
-                        "invoicePaid"
+                        "invoicePaid",
+                        "versionConflict"
                       ]
                     }
                   }

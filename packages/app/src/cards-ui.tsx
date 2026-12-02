@@ -24,7 +24,7 @@ import { Spinner } from "@packages/ui/components/spinner";
 import { ResourceFeedback } from "./loading";
 import { cn } from "@packages/ui/lib/utils";
 import { ACCOUNT_COLORS, type Account, type AccountColor } from "@packages/shared/accounts";
-import { CARD_NAME_MAX, INSTALLMENTS_MAX, splitInstallments, type Card, type InvoiceState, type InvoicePurchases } from "@packages/shared/cards";
+import { CARD_NAME_MAX, INSTALLMENTS_MAX, splitInstallments, invoiceForInstallment, type Card, type InvoiceState, type InvoicePurchases } from "@packages/shared/cards";
 import { CARD_BRANDS, type CardBrand } from "@packages/shared/finance";
 import { newId } from "@packages/shared/ids";
 import { can } from "@packages/shared/roles";
@@ -357,6 +357,7 @@ function CardForm({
   const [limit, setLimit] = React.useState(card && card.limitMinor > 0 ? money.toInput(card.limitMinor) : "");
   const [closingDay, setClosingDay] = React.useState(String(card?.closingDay ?? ""));
   const [dueDay, setDueDay] = React.useState(String(card?.dueDay ?? ""));
+  const [firstDueMonths, setFirstDueMonths] = React.useState(String(card?.installmentFirstDueMonths ?? "cycle"));
   const [color, setColor] = React.useState<AccountColor>(card?.color ?? "purple");
   const [invalid, setInvalid] = React.useState<"limit" | "days" | null>(null);
   const { pending, failure, run } = useWalletRequest();
@@ -372,7 +373,7 @@ function CardForm({
         const due = Number(dueDay);
         if (![closing, due].every((day) => Number.isInteger(day) && day >= 1 && day <= 31)) return setInvalid("days");
         setInvalid(null);
-        const values = { name: name.trim(), paymentAccountId, brand, limitMinor, closingDay: closing, dueDay: due, color };
+        const values = { name: name.trim(), paymentAccountId, brand, limitMinor, closingDay: closing, dueDay: due, installmentFirstDueMonths: firstDueMonths === "cycle" ? null : Number(firstDueMonths), color };
         const ok = await run(() =>
           card
             ? request("PATCH", `/api/wallets/${wallet.id}/cards/${card.id}`, {
@@ -445,6 +446,17 @@ function CardForm({
       <p className={cn("-mt-2 text-[11px]", invalid ? "text-destructive" : "text-muted-foreground")}>
         {invalid === "days" ? t("form.dayInvalid") : invalid === "limit" ? t("form.limitHint") : t("form.daysHint")}
       </p>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="card-installment-due">{t("form.installmentFirstDue")}</Label>
+        <Select value={firstDueMonths} onValueChange={setFirstDueMonths}>
+          <SelectTrigger id="card-installment-due"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="cycle">{t("form.normalCycle")}</SelectItem>
+            {Array.from({length:12},(_,i)=>i+1).map(months=><SelectItem key={months} value={String(months)}>{t("form.monthsAfterPurchase",{months})}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <p className="text-[11px] text-muted-foreground">{t("form.installmentDueHint")}</p>
+      </div>
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-[13px] font-medium">{t("form.color")}</legend>
         <ColorPicker value={color} onChange={setColor} />
@@ -474,7 +486,7 @@ export function PurchaseDialog({
   onSaved,
 }: {
   wallet: Wallet;
-  card: Pick<Card, "id" | "name">;
+  card: Pick<Card, "id" | "name"> & Partial<Pick<Card, "closingDay" | "dueDay" | "installmentFirstDueMonths">>;
   tree: CategoryTree | null;
   tags: { tags: Tag[]; add: (tag: Tag) => void };
   editing: PurchaseEditing;
@@ -529,7 +541,7 @@ function PurchaseForm({
   onSaved,
 }: {
   wallet: Wallet;
-  card: Pick<Card, "id" | "name">;
+  card: Pick<Card, "id" | "name"> & Partial<Pick<Card, "closingDay" | "dueDay" | "installmentFirstDueMonths">>;
   tree: CategoryTree | null;
   tags: { tags: Tag[]; add: (tag: Tag) => void };
   entry: Entry | null;
@@ -542,6 +554,7 @@ function PurchaseForm({
   const common = useTranslations("common");
   const request = useApi();
   const money = useMoney(wallet.currencyCode);
+  const format = useFormatter();
   const originalAmount = purchaseEntries?.reduce((sum, row) => sum + row.amountMinor, 0) ?? entry?.amountMinor ?? 0;
   const originalDate = purchaseEntries?.[0]?.transactionDate ?? entry?.transactionDate;
   const financialLocked = purchaseEntries?.some((row) => row.status === "PAID") ?? false;
@@ -560,24 +573,27 @@ function PurchaseForm({
 
   if (confirmingDelete && entry) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         <DialogHeader>
           <DialogTitle>{t("deleteTitle")}</DialogTitle>
-          <DialogDescription>{t("deleteBody")}</DialogDescription>
+          <DialogDescription>{entry.recurrenceId ? entries("delete.scopeBody") : t("deleteBody")}</DialogDescription>
         </DialogHeader>
         <WalletErrorMessage failure={failure} />
-        <DialogFooter>
+        <DialogFooter className="min-w-0 sm:flex-col-reverse [&>button]:h-auto [&>button]:min-h-9 [&>button]:w-full [&>button]:whitespace-normal [&>button]:py-2">
           <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>
             {entries("delete.cancel")}
           </Button>
+          {entry.recurrenceId && <Button variant="ghost" className="border border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={pending} onClick={async () => {
+            if (await run(() => request("POST", `${base}/${entry.id}/archive`, {mutationId: newId(), baseVersion: entry.version, recurrenceScope: "THIS_AND_FUTURE"}))) onSaved();
+          }}>{entries("delete.thisAndFuture")}</Button>}
           <Button
             variant="destructive"
             disabled={pending}
             onClick={async () => {
-              if (await run(() => request("POST", `${base}/${entry.id}/archive`, { mutationId: newId() }))) onSaved();
+              if (await run(() => request("POST", `${base}/${entry.id}/archive`, { mutationId: newId(), ...(entry.recurrenceId ? {recurrenceScope: "THIS", baseVersion: entry.version} : {}) }))) onSaved();
             }}
           >
-            {pending ? <Spinner label={common("loading")} /> : entries("delete.confirm")}
+            {pending ? <Spinner label={common("loading")} /> : entries(entry.recurrenceId ? "delete.onlyThis" : "delete.confirm")}
           </Button>
         </DialogFooter>
       </div>
@@ -649,6 +665,7 @@ function PurchaseForm({
           {amountInvalid && <p className="-mt-2 text-[11px] text-destructive">{t("amountInvalid", { minimum: money.format(purchaseEntries?.length ?? installments) })}</p>}
           {financialLocked && <p className="text-[12px] text-muted-foreground">{t("paidHint")}</p>}
           {!entry && <InstallmentsSelect value={installments} onChange={setInstallments} totalMinor={parsed && parsed > 0 ? parsed : null} format={money.format} />}
+          {!entry && installments > 1 && card.closingDay != null && card.dueDay != null && /^\d{4}-\d{2}-\d{2}$/.test(date) && <p className="text-[11px] text-muted-foreground">{t("firstPayment", {date: format.dateTime(new Date(`${invoiceForInstallment(date,card.closingDay,card.dueDay,card.installmentFirstDueMonths).dueDate}T12:00:00`),{day:"numeric",month:"short",year:"numeric"})})}</p>}
       </>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="purchase-description">{entries("form.description")}</Label>

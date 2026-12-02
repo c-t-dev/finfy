@@ -80,7 +80,7 @@ export const updateEntryInput = z
 export type UpdateEntryInput = z.infer<typeof updateEntryInput>;
 
 /** Archiving one leg of a transfer archives both. */
-export const entryStateInput = z.object({ mutationId: z.uuid(), baseVersion: z.number().int().positive() });
+export const entryStateInput = z.object({ mutationId: z.uuid(), baseVersion: z.number().int().positive(), recurrenceScope: z.enum(["THIS", "THIS_AND_FUTURE"]).optional() });
 export type EntryStateInput = z.infer<typeof entryStateInput>;
 
 export const entryFilter = z.object({

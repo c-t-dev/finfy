@@ -1,0 +1,3 @@
+ALTER TABLE "credit_cards" ADD COLUMN "installment_first_due_months" smallint;--> statement-breakpoint
+ALTER TABLE "transactions" ADD COLUMN "installment_first_due_months" smallint;--> statement-breakpoint
+ALTER TABLE "credit_cards" ADD CONSTRAINT "credit_cards_installment_due_check" CHECK ("credit_cards"."installment_first_due_months" is null or "credit_cards"."installment_first_due_months" between 1 and 12);

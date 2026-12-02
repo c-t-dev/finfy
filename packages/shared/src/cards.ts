@@ -27,6 +27,7 @@ export const createCardInput = z.object({
   limitMinor: z.number().int().min(0).max(AMOUNT_MAX),
   closingDay: day,
   dueDay: day,
+  installmentFirstDueMonths: z.number().int().min(1).max(12).nullable().optional(),
   color: z.enum(ACCOUNT_COLORS),
 });
 export type CreateCardInput = z.infer<typeof createCardInput>;
@@ -42,6 +43,7 @@ export const updateCardInput = z
     limitMinor: z.number().int().min(0).max(AMOUNT_MAX).optional(),
     closingDay: day.optional(),
     dueDay: day.optional(),
+    installmentFirstDueMonths: z.number().int().min(1).max(12).nullable().optional(),
     color: z.enum(ACCOUNT_COLORS).optional(),
   })
   .refine((input) => Object.keys(input).some((key) => key !== "mutationId" && key !== "baseVersion"), {
@@ -87,7 +89,7 @@ export const updatePurchaseInput = z
   });
 export type UpdatePurchaseInput = z.infer<typeof updatePurchaseInput>;
 
-export const purchaseStateInput = z.object({ mutationId: z.uuid() });
+export const purchaseStateInput = z.object({ mutationId: z.uuid(), recurrenceScope: z.enum(["THIS", "THIS_AND_FUTURE"]).optional(), baseVersion: z.number().int().positive().optional() });
 export type PurchaseStateInput = z.infer<typeof purchaseStateInput>;
 
 /** Pays the whole invoice from an account; `paymentId` is the new payment entry. */
@@ -127,6 +129,7 @@ export const cardSchema = z.object({
   limitMinor: z.number().int(),
   closingDay: z.number().int(),
   dueDay: z.number().int(),
+  installmentFirstDueMonths: z.number().int().min(1).max(12).nullable().optional(),
   color: z.enum(ACCOUNT_COLORS),
   /** Outstanding purchases dated through today, plus future installments of purchases already made; excludes future forecasts. */
   usedMinor: z.number().int().describe("Outstanding purchases already made, including future installments of an original purchase dated through today; excludes future scheduled or recurring purchases."),

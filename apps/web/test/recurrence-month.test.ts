@@ -8,7 +8,7 @@ import ts from "typescript";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { eq } from "drizzle-orm";
-import { users, wallets, walletMembers, accounts, categories, recurrences, transactions, creditCards } from "@packages/shared/db/schema";
+import { users, wallets, walletMembers, accounts, categories, recurrences, transactions, creditCards, creditCardInvoices } from "@packages/shared/db/schema";
 import { addMonths, monthRange } from "@packages/shared/transactions";
 import { occurrenceDatesInRange, refreshRecurrencesInput } from "@packages/shared/recurrences";
 import { forecastEntries } from "../lib/server/forecast";
@@ -135,5 +135,89 @@ test("visited future months are generated once, remain editable and do not dupli
     assert.equal((await db.select().from(recurrences).where(eq(recurrences.id,scopedId)))[0].amountMinor,13000);
     assert.equal((await db.select().from(transactions).where(eq(transactions.id,chosen.id)))[0].amountMinor,13000);
     await pg.exec("drop trigger reject_scope_update on transactions; drop function reject_scope_update();");
+
+    // Deleting an occurrence can end only its future, including unvisited months.
+    const deleteOne = await entries.archiveEntry(actor,walletId,next.id,{mutationId:id(200),baseVersion:2,recurrenceScope:"THIS"});
+    assert.equal(deleteOne.ok,true);
+    assert.equal((await db.select().from(recurrences).where(eq(recurrences.id,scopedId)))[0].endDate,null);
+    const archiveInput={mutationId:id(201),baseVersion:scoped.value.version,recurrenceScope:"THIS_AND_FUTURE"};
+    const rejectStale=await entries.archiveEntry(actor,walletId,chosen.id,{...archiveInput,baseVersion:1});
+    assert.equal(rejectStale.ok,false);
+    const rejectWallet=await entries.archiveEntry(actor,id(20),chosen.id,archiveInput);
+    assert.equal(rejectWallet.ok,false);
+    const beforeDelete=(await db.select().from(transactions).where(eq(transactions.id,chosen.id)))[0];
+    await pg.exec(`create function reject_scope_archive() returns trigger language plpgsql as $$ begin raise exception 'synthetic archive failure'; end $$;
+      create trigger reject_scope_archive before update on transactions for each row when (old.occurrence_date = '${monthRange(futureMonth).from}' and old.recurrence_id = '${scopedId}') execute function reject_scope_archive();`);
+    await assert.rejects(entries.archiveEntry(actor,walletId,chosen.id,archiveInput));
+    assert.equal((await db.select().from(recurrences).where(eq(recurrences.id,scopedId)))[0].endDate,null);
+    assert.equal((await db.select().from(transactions).where(eq(transactions.id,chosen.id)))[0].archivedAt,null);
+    await pg.exec("drop trigger reject_scope_archive on transactions; drop function reject_scope_archive();");
+    const removed=await entries.archiveEntry(actor,walletId,chosen.id,archiveInput);
+    assert.equal(removed.ok,true);
+    const afterDelete=await db.select().from(transactions).where(eq(transactions.recurrenceId,scopedId));
+    assert.ok(afterDelete.find(row=>row.id===chosen.id)!.archivedAt);
+    assert.equal(afterDelete.find(row=>row.id===paid.id)!.archivedAt,null);
+    assert.ok(afterDelete.find(row=>row.transactionDate===monthRange(futureMonth).from)!.archivedAt);
+    assert.equal(afterDelete.find(row=>row.transactionDate===monthRange(addMonths(month,-1)).from)!.archivedAt,null);
+    assert.equal((await db.select().from(recurrences).where(eq(recurrences.id,scopedId)))[0].endDate,monthRange(addMonths(month,-1)).to);
+    assert.equal((await entries.archiveEntry(actor,walletId,chosen.id,archiveInput)).ok,true);
+    await commands.refreshRecurrences(actor,walletId,id(202),addMonths(futureMonth,1));
+    assert.ok(!(await db.select().from(transactions).where(eq(transactions.recurrenceId,scopedId))).some(row=>row.transactionDate===monthRange(addMonths(futureMonth,1)).from));
+
+    // Card recurrence deletion preserves a later paid invoice, even if its row is pending.
+    const deleteCardSeries=id(210);
+    await db.insert(recurrences).values({...common,id:deleteCardSeries,type:"EXPENSE",accountId:null,creditCardId:id(8),startDate:range.from});
+    await commands.refreshRecurrences(actor,walletId,id(211),month);
+    await commands.refreshRecurrences(actor,walletId,id(212),addMonths(month,1));
+    const cardOccurrenceRows=await db.select().from(transactions).where(eq(transactions.recurrenceId,deleteCardSeries));
+    const cardChosen=cardOccurrenceRows.find(row=>row.transactionDate===range.from)!;
+    const cardPaid=cardOccurrenceRows.find(row=>row.transactionDate===monthRange(addMonths(month,1)).from)!;
+    await db.update(creditCardInvoices).set({status:"PAID"}).where(eq(creditCardInvoices.id,cardPaid.invoiceId!));
+    const deleteCards=load("lib/server/cards.ts");
+    const cardArchiveInput={mutationId:id(213),baseVersion:cardChosen.version,recurrenceScope:"THIS_AND_FUTURE"};
+    assert.equal((await deleteCards.archivePurchase(actor,walletId,id(8),cardChosen.id,{...cardArchiveInput,baseVersion:999})).ok,false);
+    assert.equal((await db.select().from(recurrences).where(eq(recurrences.id,deleteCardSeries)))[0].archivedAt,null);
+    assert.equal((await deleteCards.archivePurchase(actor,walletId,id(8),cardChosen.id,cardArchiveInput)).ok,true);
+    assert.ok((await db.select().from(recurrences).where(eq(recurrences.id,deleteCardSeries)))[0].archivedAt);
+    assert.equal((await db.select().from(transactions).where(eq(transactions.id,cardPaid.id)))[0].archivedAt,null);
+    assert.equal((await deleteCards.archivePurchase(actor,walletId,id(8),cardChosen.id,cardArchiveInput)).ok,true);
+
+    // A credit purchase consumes monthly budget without moving bank cash; payment does not spend twice.
+    const budgetWallet=id(100),bank=id(101),expenseCategory=id(102),budgetCard=id(103);
+    await db.insert(wallets).values({id:budgetWallet,name:"Budget separation",currencyCode:"EUR"});
+    await db.insert(walletMembers).values({walletId:budgetWallet,userId:actor.userId,role:"OWNER"});
+    await db.insert(accounts).values({id:bank,walletId:budgetWallet,name:"Bank",type:"CHECKING",initialBalanceMinor:10000});
+    await db.insert(categories).values({id:expenseCategory,walletId:budgetWallet,name:"Spending",kind:"EXPENSE"});
+    await db.insert(creditCards).values({id:budgetCard,walletId:budgetWallet,name:"Credit",paymentAccountId:bank,brand:"VISA",closingDay:15,dueDay:5});
+    const cardCommands=load("lib/server/cards.ts"),planning=load("lib/server/planning.ts");
+    const purchase=await cardCommands.createPurchase(actor,budgetWallet,budgetCard,{id:id(104),mutationId:id(105),categoryId:expenseCategory,
+      description:"Three installments",amountMinor:3000,transactionDate:"2026-10-06",installments:3});
+    assert.equal(purchase.ok,true);
+    for (const month of ["2026-10","2026-11","2026-12"]) {
+      const budget=await planning.getBudgetMonth(actor.userId,budgetWallet,month);
+      assert.equal(budget.ok,true); assert.equal(budget.value.unbudgetedSpentMinor,1000);
+    }
+    const summaryFor=async(month:string,view="BUDGET")=>{
+      const result=await entries.getEntrySummary(actor.userId,budgetWallet,{...monthRange(month),view});assert.equal(result.ok,true);return result.value.summary;
+    };
+    assert.equal((await summaryFor("2026-10")).confirmedBalanceMinor,10000);
+    assert.equal((await summaryFor("2026-10")).expenseMinor,1000);
+    assert.equal((await summaryFor("2026-10","CASH_FLOW")).expenseMinor,0);
+    const cashBefore=await entries.listEntryRows(actor.userId,budgetWallet,{...monthRange("2026-11"),view:"CASH_FLOW"});
+    assert.equal(cashBefore.value.entries.length,0); assert.equal(cashBefore.value.invoices.length,1);
+    assert.equal(cashBefore.value.invoices[0].totalMinor,1000);
+    assert.equal((await summaryFor("2026-11","CASH_FLOW")).pendingExpenseMinor,1000);
+    const paidResult=await cardCommands.payInvoice(actor,budgetWallet,budgetCard,cashBefore.value.invoices[0].id,{mutationId:id(106),paymentId:id(107),accountId:bank,paymentDate:"2026-10-10",amountMinor:1000});
+    assert.equal(paidResult.ok,true);
+    assert.equal((await summaryFor("2026-10")).expenseMinor,1000);
+    assert.equal((await summaryFor("2026-10")).confirmedBalanceMinor,9000);
+    assert.equal((await summaryFor("2026-10","CASH_FLOW")).expenseMinor,1000);
+    assert.equal((await summaryFor("2026-11","CASH_FLOW")).pendingExpenseMinor,0);
+    assert.equal((await entries.listEntryRows(actor.userId,budgetWallet,{...monthRange("2026-11"),view:"CASH_FLOW"})).value.invoices.length,0);
+    const reopened=await cardCommands.reopenInvoice(actor,budgetWallet,budgetCard,cashBefore.value.invoices[0].id,{mutationId:id(108)});
+    assert.equal(reopened.ok,true);
+    assert.equal((await summaryFor("2026-10")).expenseMinor,1000);
+    assert.equal((await summaryFor("2026-10")).confirmedBalanceMinor,10000);
+    assert.equal((await summaryFor("2026-11","CASH_FLOW")).pendingExpenseMinor,1000);
   } finally {await pg.close();}
 });

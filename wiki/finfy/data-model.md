@@ -1,6 +1,6 @@
 # finfy — Data model
 
-> Last updated: 2026-12-01
+> Last updated: 2026-12-02
 
 This is the data model of **finfy** itself. It consolidates the decisions in [`../decisoes/`](../decisoes/README.md) and proposes the financial core. For the reverse-engineered model of the Minhas Economias app, see [`../api/modelo-de-dados.md`](../api/modelo-de-dados.md) instead.
 
@@ -479,3 +479,9 @@ Next payable and overdue invoice summaries use full outstanding invoice totals, 
 Recurrence refresh accepts an optional target month. Visiting future Statement periods materializes occurrences through that period without duplicating saved dates, including archived or cancelled occurrences. No schema change is required.
 
 Occurrence edits accept recurrenceScope (THIS by default, THIS_AND_FUTURE explicitly). Propagation atomically updates changed amount, description, account and category in the series template and following pending occurrences. The selected occurrence uses its original occurrence_date as the boundary. Earlier unvisited future dates are materialized with old values first; paid, canceled and archived following entries are preserved. Date, status, tags and notes remain occurrence-specific. Existing recurrence frequency and original calendar anchor stay unchanged. No schema change.
+
+### Installment first payment and scoped deletion (2026-12-02)
+
+Cards expose nullable installmentFirstDueMonths (1–12); null keeps normal billing. New multi-installment purchases snapshot it in transactions.installment_first_due_months. Budget dates remain unchanged. Editing purchase dates uses its saved policy; changing the card never moves existing purchases. Migration 0008_dusty_misty_knight adds nullable columns without rewriting invoices.
+
+Entry and card purchase deletion accept recurrenceScope THIS or THIS_AND_FUTURE. Scoped deletion requires current occurrence version and stops generation before its original occurrenceDate. Earlier, paid and canceled history is preserved, including paid invoices. Locks follow series, invoices and occurrences; all changes and audit are atomic. See decisions 0014 and 0033.

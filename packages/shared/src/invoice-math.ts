@@ -74,3 +74,11 @@ export function invoiceState(stored: "OPEN" | "PAID", closingDate: string, dueDa
   if (today > closingDate) return "CLOSED";
   return "OPEN";
 }
+
+/** Installment budget date stays unchanged; only the assigned invoice is deferred. */
+export function invoiceForInstallment(date: string, closingDay: number, dueDay: number, firstDueMonths?: number | null): InvoicePeriod {
+  if (firstDueMonths == null) return invoiceForDate(date, closingDay, dueDay);
+  const [year, month] = date.split("-").map(Number);
+  const [refYear, refMonth] = shift(year, month, firstDueMonths - (dueDay <= closingDay ? 1 : 0));
+  return invoicePeriod(refYear, refMonth, closingDay, dueDay);
+}
