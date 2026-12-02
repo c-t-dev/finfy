@@ -38,6 +38,7 @@ import { APP_ROUTES, useAppNavigation } from "./navigation";
 import { saveEntryTags, TagPicker } from "./tags-ui";
 import type { Tag } from "@packages/shared/tags";
 import { useWalletRequest, WalletErrorMessage } from "./wallet-ui";
+import { EntryRecurrenceDialog } from "./recurrence-editor";
 import type { WalletFailure } from "./wallets";
 
 export const CARDS_PATH = `${APP_ROUTES.find((route) => route.key === "accounts")!.path}/cards`;
@@ -494,6 +495,13 @@ export function PurchaseDialog({
   onSaved: () => void;
 }) {
   const common = useTranslations("common");
+  const [seriesAction, setSeriesAction] = React.useState<"edit" | "end" | null>(null);
+  React.useEffect(() => setSeriesAction(null), [editing]);
+  const recurrenceId = editing?.mode === "edit" ? editing.entry.recurrenceId : null;
+  if (seriesAction && recurrenceId && can(wallet.role, "editEntries")) return <EntryRecurrenceDialog
+    key={recurrenceId} wallet={wallet} tree={tree} recurrenceId={recurrenceId} initialAction={seriesAction}
+    onClose={() => setSeriesAction(null)} onSaved={() => { setSeriesAction(null); onSaved(); }}
+  />;
   return (
     <Dialog open={editing !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent closeLabel={common("close")} className="max-w-md">
@@ -507,6 +515,7 @@ export function PurchaseDialog({
             entry={editing.mode === "edit" ? editing.entry : null}
             onCancel={onClose}
             onSaved={onSaved}
+            onManageRecurrence={setSeriesAction}
           />
         )}
       </DialogContent>
@@ -539,6 +548,7 @@ function PurchaseForm({
   purchaseEntries,
   onCancel,
   onSaved,
+  onManageRecurrence,
 }: {
   wallet: Wallet;
   card: Pick<Card, "id" | "name"> & Partial<Pick<Card, "closingDay" | "dueDay" | "installmentFirstDueMonths">>;
@@ -548,9 +558,11 @@ function PurchaseForm({
   purchaseEntries?: Entry[];
   onCancel: () => void;
   onSaved: () => void;
+  onManageRecurrence: (action: "edit" | "end") => void;
 }) {
   const t = useTranslations("app.cards.purchase");
   const entries = useTranslations("app.entries");
+  const recurrenceLabels = useTranslations("app.recurrences");
   const common = useTranslations("common");
   const cardLabels = useTranslations("app.cards.form");
   const request = useApi();
@@ -693,6 +705,13 @@ function PurchaseForm({
         <CategoryPicker id="purchase-category" tree={tree} kind="EXPENSE" value={categoryId} onValueChange={setCategoryId} />
       </div>
       <TagPicker wallet={wallet} tags={tags.tags} value={tagIds} onChange={setTagIds} onCreated={tags.add} />
+      {entry?.recurrenceId && can(wallet.role, "editEntries") && <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+        <p className="text-[12px] text-muted-foreground">{recurrenceLabels("seriesHint")}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={() => onManageRecurrence("edit")}>{recurrenceLabels("editSeries")}</Button>
+          <Button type="button" variant="ghost" className="text-destructive" onClick={() => onManageRecurrence("end")}>{recurrenceLabels("end.action")}</Button>
+        </div>
+      </div>}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="purchase-notes">{entries("form.notes")}</Label>
         <textarea

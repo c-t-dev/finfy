@@ -3,10 +3,12 @@
 Esta wiki documenta como o app de finanças pessoais **Minhas Economias** (portal web, versão 7.18.1) funciona: telas, fluxos, regras de negócio, API e problemas encontrados. Ela é a base de contexto do projeto **finfy** e é lida por agentes diferentes (Claude Code, Codex, IA local), então precisa ficar completa e atualizada.
 
 - **Fonte:** inspeção manual do portal `portal.minhaseconomias.com.br` com uma conta de teste, interceptando as chamadas de rede no navegador.
-- **Última atualização:** 2026-12-01.
+- **Última atualização:** 2026-12-02.
 - **Regras para editar esta wiki:** veja [MANUTENCAO.md](MANUTENCAO.md).
 
 Validação local de [edição de recorrências sem prazo](testes/recorrencia-sem-prazo.md) (2026-11-27).
+
+Compras recorrentes no cartão permitem editar e encerrar a série pelo próprio editor: [0028](decisoes/0028-edicao-de-compras-no-cartao.md), versão v0.6.2 (2026-12-02).
 
 Extrato com cabeçalho fixo no contêiner e navegação mobile fixa no rodapé: [organização das telas](decisoes/0024-organizacao-das-telas.md) (2026-12-01).
 

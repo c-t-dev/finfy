@@ -1,8 +1,12 @@
 # Histórico de testes
 
-> Última atualização: 2026-12-01
+> Última atualização: 2026-12-02
 
 Registro cronológico de testes locais e no app real. Mais recente primeiro.
+
+## 2026-12-02 — recorrência pelo editor de compra do cartão
+
+Os testes de componente confirmam abertura da série correta com valores atuais, retorno sem escrita, PATCH da série com sua versão, encerramento confirmado e controles ocultos para compras avulsas e leitores. A correção reutiliza o editor de recorrência existente, sem mudar API, esquema ou dados financeiros. Validação da versão v0.6.2 no pacote de produção: 99 testes aprovados (17 compartilhados e 82 web), tipos, traduções, OpenAPI e build aprovados. No Windows, geração de tipos e build precisaram acessar o cache nativo do SWC fora do sandbox; concluíram normalmente após essa execução.
 
 ## 2026-12-01 — recorrências no mês futuro consultado
 

@@ -4,6 +4,13 @@
 
 Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publicação, consolidar versão e data conforme a decisão 0015.
 
+## v0.6.2 — 2026-12-02
+
+- Compras recorrentes no cartão oferecem **Editar repetição** e **Encerrar repetição** no editor da compra, tanto pelo Extrato quanto pela fatura.
+- O editor usa a série atual e sua versão; encerrar exige confirmação. Cancelar não altera os lançamentos.
+- Sem migração de banco ou alteração automática de dados financeiros.
+- Validação: 99 testes, tipos, traduções, OpenAPI e build aprovados.
+
 ## v0.6.1 — 2026-12-02
 
 - Remove o detalhamento extra de capital, juros, impostos e comissões por parcela. Encargos são lançamentos comuns no cartão.
