@@ -344,3 +344,13 @@ Migração aditiva de produção aplicada em 2026-12-02 pelo migrador Drizzle do
 Candidato de produção: 92 testes passaram (17 shared, 75 web), tipos, traduções (1013 chaves), OpenAPI e build. Teste adicional de 2 de 6, 4 de 9, replay, limites de entrada, proteção financeira e dívida comprometida passou. Conferência local mostrou parcela inicial 2 e total 6; cancelada sem gravar. Importação cria apenas parcelas restantes e não recria faturas ou débitos históricos. Migração aditiva com metadados originais, sem atualização de linhas existentes.
 
 Migração de produção para importação de planos aplicada e verificada em 2026-12-02 após autorização explícita. Os três campos novos foram confirmados; nenhuma parcela ou movimento de conta foi alterado pela migração.
+
+## 2026-12-02 — devoluções e parcelas informadas pelo extrato (local)
+
+Dados sintéticos em PostgreSQL descartável: capital variável e encargos explícitos, numeração original, preservação do capital original, omissão de parcelas desconhecidas, idempotência e rejeição de sequência inválida/valores negativos/capital excedente. Devolução abate fatura e orçamento sem receita ou alteração do saldo confirmado. Pagamento usa total líquido. Fatura paga bloqueia devolução/exclusão; falha em parcela posterior reverte o cadastro inteiro. Saldo credor de fatura não gera depósito bancário previsto.
+
+Teste de formulário React com DOM isolado confirma escolha de devolução, valor positivo, envio de parcela inicial/capital/juros/impostos e bloqueio de intervalo inválido. Migração aditiva aplicada somente ao PostgreSQL local com destino explícito de loopback. Nenhum lançamento real foi criado ou modificado.
+
+Validação final: 94 testes aprovados (17 shared e 77 web), checagem de tipos, mensagens bilíngues, OpenAPI e build de produção aprovados. Teste do formulário repetido após ajustar seus tipos de eventos, aprovado. Sem deploy. A checagem/build precisou executar fora do sandbox para acessar o cache nativo do SWC no Windows.
+
+Pacote de produção isolado da main: 93 testes aprovados (17 shared e 76 web), mensagens, OpenAPI e build com tipos aprovados. Migração 0010 aditiva aplicada em produção e coluna nullable JSONB verificada, sem regravar lançamentos financeiros.

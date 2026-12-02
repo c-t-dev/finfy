@@ -4,9 +4,14 @@
 
 Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publicação, consolidar versão e data conforme a decisão 0015.
 
-## Não publicado
+## v0.6.0 — 2026-12-02
 
-- Cadastro de compras a partir de uma parcela intermediária, como 2 de 6, sem recriar pagamentos antigos.
+- Devoluções no cartão reduzem a fatura e o orçamento sem virar receita bancária.
+- Parcelas do extrato permitem capital, juros, impostos e comissões explícitos, com numeração e capital original preservados. Parcelas desconhecidas não são estimadas.
+- Cadastro a partir de uma parcela intermediária, sem recriar pagamentos antigos.
+- Saldo credor de fatura não gera depósito bancário previsto.
+- Validação do pacote de produção: 93 testes, tipos no build, traduções e OpenAPI aprovados.
+- Migração aditiva 0010: campo nullable de detalhamento das parcelas; sem regravar lançamentos.
 
 ## Atualização do Extrato — 2026-12-01
 

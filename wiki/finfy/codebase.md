@@ -553,3 +553,11 @@ Entry and card purchase deletion accept recurrenceScope THIS or THIS_AND_FUTURE.
 ### Imported installment plans (2026-12-02)
 
 Creation accepts paidInstallments and creates only remaining rows, retaining original installment numbering. Transactions snapshot imported_paid_installments (default 0), original_purchase_date and original_purchase_amount_minor (nullable). Existing rows remain unchanged. No historical invoices, payments or account movements are created. The editor uses original metadata and blocks financial changes after settled imports. Committed debt uses the saved purchase date even without a 1/N row. Purchase-specific installmentFirstDueMonths can override the card setting without changing other purchases. Decision 0034.
+
+## Statement-based card entries (2026-12-02, local)
+
+The purchase POST accepts optional `movementKind: PURCHASE | REFUND` (default PURCHASE). REFUND is a positive `REFUND` transaction on the card invoice, with no account, installments or custom schedule. Invoice/debt totals and category spending subtract refunds; bank income stays unchanged. Pending cash clamps each invoice outflow at zero; a creditor balance is not a forecast bank deposit. Credits are not automatically carried to other invoices.
+
+Optional `installmentSchedule` contains consecutive known installments beginning at `paidInstallments + 1`, each with `number`, `principalMinor`, `interestMinor`, `taxMinor`, `feeMinor`. It may stop before the total plan length. Amount equals the four-component sum; unknown installments are not generated. Total supplied principal cannot exceed original purchase principal. Transactions retain nullable `installment_breakdown` JSON plus the existing original purchase metadata. Financial edits on custom schedules are locked; descriptive edits remain available. API responses and Statement rows expose the breakdown. No automatic bank-file import or future-interest calculation. A partial schedule only contributes recorded amounts to debt/forecast reports. See [0035](../decisoes/0035-devolucoes-e-parcelas-do-extrato.md).
+
+Production additive migration: `0010_orange_amphibian.sql`, verified on 2026-12-02. Local development uses `0012_colossal_lady_mastermind.sql`; reconcile the pending agent migrations before integrating that branch.

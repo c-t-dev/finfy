@@ -1,4 +1,5 @@
-import { and, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { cardAmount } from "./card-amount";
+import { ne, isNotNull, and, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { categories, creditCards, creditCardInvoices, transactionTags, transactions } from "@packages/shared/db/schema";
 import type { EntryFilter, EntrySummary } from "@packages/shared/transactions";
 import { accumulatedBalance, accumulatedPendingBalance } from "./account-balance";
@@ -11,8 +12,9 @@ function filterWhere(walletId: string, filter: EntryFilter): SQL {
     eq(transactions.walletId, walletId),
     isNull(transactions.archivedAt),
     gte(date, filter.from),
+    filter.view === "CASH_FLOW" ? undefined : or(ne(transactions.type, "REFUND"), isNotNull(transactions.creditCardId)),
     lte(date, filter.to),
-    filter.view === "CASH_FLOW" ? isNull(transactions.creditCardId) : inArray(transactions.type, ["INCOME", "EXPENSE", "CREDIT_CARD_PURCHASE"]),
+    filter.view === "CASH_FLOW" ? isNull(transactions.creditCardId) : inArray(transactions.type, ["INCOME", "EXPENSE", "CREDIT_CARD_PURCHASE", "REFUND"]),
   ];
   if (filter.accountId) conditions.push(eq(transactions.accountId, filter.accountId));
   if (filter.categoryId) {
@@ -41,10 +43,10 @@ function filterWhere(walletId: string, filter: EntryFilter): SQL {
 
 /** Income and expense of the period. Card purchases count on their purchase/installment date; payments never count twice. */
 const summaryColumns = {
-  incomeMinor: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.type} = 'INCOME' and ${transactions.status} = 'PAID'), 0)`,
-  expenseMinor: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.type} in ('EXPENSE', 'CREDIT_CARD_PURCHASE') and ${transactions.status} <> 'CANCELED' and (${transactions.status} = 'PAID' or ${transactions.type} = 'CREDIT_CARD_PURCHASE')), 0)`,
-  pendingIncomeMinor: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.type} = 'INCOME' and ${transactions.status} = 'PENDING'), 0)`,
-  pendingExpenseMinor: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.type} = 'EXPENSE' and ${transactions.status} = 'PENDING'), 0)`,
+  incomeMinor: sql<string>`coalesce(sum(${cardAmount}) filter (where ${transactions.type} = 'INCOME' and ${transactions.status} = 'PAID'), 0)`,
+  expenseMinor: sql<string>`coalesce(sum(${cardAmount}) filter (where ${transactions.type} in ('EXPENSE', 'CREDIT_CARD_PURCHASE', 'REFUND') and ${transactions.status} <> 'CANCELED' and (${transactions.status} = 'PAID' or ${transactions.type} in ('CREDIT_CARD_PURCHASE', 'REFUND'))), 0)`,
+  pendingIncomeMinor: sql<string>`coalesce(sum(${cardAmount}) filter (where ${transactions.type} = 'INCOME' and ${transactions.status} = 'PENDING'), 0)`,
+  pendingExpenseMinor: sql<string>`coalesce(sum(${cardAmount}) filter (where ${transactions.type} = 'EXPENSE' and ${transactions.status} = 'PENDING'), 0)`,
 };
 
 const cashSummaryColumns = {
@@ -79,11 +81,11 @@ export async function selectCashFlowInvoices(tx: Reader, walletId: string, filte
   const rows = await tx.select({ id: creditCardInvoices.id, creditCardId: creditCards.id, cardName: creditCards.name,
     paymentAccountId: creditCards.paymentAccountId, referenceYear: creditCardInvoices.referenceYear,
     referenceMonth: creditCardInvoices.referenceMonth, dueDate: creditCardInvoices.dueDate,
-    totalMinor: sql<string>`coalesce(sum(${transactions.amountMinor}),0)` })
+    totalMinor: sql<string>`coalesce(sum(${cardAmount}),0)` })
     .from(creditCardInvoices)
     .innerJoin(creditCards, and(eq(creditCards.id, creditCardInvoices.creditCardId),eq(creditCards.walletId,walletId)))
     .innerJoin(transactions, and(eq(transactions.invoiceId,creditCardInvoices.id),eq(transactions.walletId,walletId),
-      eq(transactions.type,"CREDIT_CARD_PURCHASE"),sql`${transactions.status} <> 'CANCELED'`,isNull(transactions.archivedAt)))
+      inArray(transactions.type,["CREDIT_CARD_PURCHASE","REFUND"]),sql`${transactions.status} <> 'CANCELED'`,isNull(transactions.archivedAt)))
     .where(and(eq(creditCardInvoices.walletId,walletId),isNull(creditCardInvoices.archivedAt),sql`${creditCardInvoices.status} <> 'PAID'`,
       gte(creditCardInvoices.dueDate,filter.from),lte(creditCardInvoices.dueDate,filter.to),
       filter.accountId ? eq(creditCards.paymentAccountId,filter.accountId) : undefined,

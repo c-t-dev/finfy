@@ -56,6 +56,16 @@ export type CardStateInput = z.infer<typeof cardStateInput>;
 
 /** `id` is the first installment's; the others get deterministic IDs from it. */
 export const createPurchaseInput = z.object({
+  /** Refunds remain credits on the card, never income in the payment account. */
+  movementKind: z.enum(["PURCHASE", "REFUND"]).optional(),
+  /** Explicit known installments; omitted future rows are not invented. */
+  installmentSchedule: z.array(z.object({
+    number: z.number().int().min(1).max(INSTALLMENTS_MAX),
+    principalMinor: z.number().int().min(0).max(AMOUNT_MAX),
+    interestMinor: z.number().int().min(0).max(AMOUNT_MAX),
+    taxMinor: z.number().int().min(0).max(AMOUNT_MAX),
+    feeMinor: z.number().int().min(0).max(AMOUNT_MAX),
+  })).min(1).max(INSTALLMENTS_MAX).optional(),
   id: z.uuid(),
   mutationId: z.uuid(),
   categoryId: z.uuid(),

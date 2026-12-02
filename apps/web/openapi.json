@@ -956,6 +956,45 @@
               }
             ]
           },
+          "installmentBreakdown": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "principalMinor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "interestMinor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "taxMinor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "feeMinor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "principalMinor",
+                  "interestMinor",
+                  "taxMinor",
+                  "feeMinor"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "tagIds": {
             "type": "array",
             "items": {
@@ -1181,6 +1220,45 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "installmentBreakdown": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "principalMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "interestMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "taxMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "feeMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "principalMinor",
+                        "interestMinor",
+                        "taxMinor",
+                        "feeMinor"
+                      ],
+                      "additionalProperties": false
                     },
                     {
                       "type": "null"
@@ -1530,6 +1608,45 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "installmentBreakdown": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "principalMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "interestMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "taxMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "feeMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "principalMinor",
+                        "interestMinor",
+                        "taxMinor",
+                        "feeMinor"
+                      ],
+                      "additionalProperties": false
                     },
                     {
                       "type": "null"
@@ -3004,6 +3121,45 @@
                     }
                   ]
                 },
+                "installmentBreakdown": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "principalMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "interestMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "taxMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "feeMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "principalMinor",
+                        "interestMinor",
+                        "taxMinor",
+                        "feeMinor"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "tagIds": {
                   "type": "array",
                   "items": {
@@ -3331,6 +3487,45 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "installmentBreakdown": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "principalMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "interestMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "taxMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "feeMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "principalMinor",
+                        "interestMinor",
+                        "taxMinor",
+                        "feeMinor"
+                      ],
+                      "additionalProperties": false
                     },
                     {
                       "type": "null"
@@ -12400,7 +12595,7 @@
           "cards"
         ],
         "summary": "Create a purchase",
-        "description": "OWNER, ADMIN, EDITOR. With `installments` > 1 the total is split in minor units (leftover on the first); installment k is dated k−1 months later for budget. For billing it uses the card installmentFirstDueMonths policy, copied to each installment; null uses the normal cycle. Single-payment purchases always follow the normal cycle. Optional paidInstallments skips previously settled installments and only creates remaining rows with original numbering, dates and total metadata. No historical invoices or account payments are recreated. installmentFirstDueMonths can override the card billing policy for this purchase. Answers each newly created installment. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
+        "description": "OWNER, ADMIN, EDITOR. With `installments` > 1 the total is split in minor units (leftover on the first); installment k is dated k−1 months later for budget. For billing it uses the card installmentFirstDueMonths policy, copied to each installment; null uses the normal cycle. Single-payment purchases always follow the normal cycle. Optional paidInstallments skips previously settled installments and only creates remaining rows with original numbering, dates and total metadata. No historical invoices or account payments are recreated. installmentFirstDueMonths can override the card billing policy for this purchase. Answers each newly created installment. Optional movementKind REFUND records a positive card credit (single installment only, no schedule), reducing invoice and category expense without bank income. Optional installmentSchedule supplies consecutive known installments starting at paidInstallments+1 with number/principalMinor/interestMinor/taxMinor/feeMinor; their sum is the row amount. Sum of supplied principal cannot exceed original amountMinor. Unknown later installments are not generated. Custom schedules preserve original purchase metadata and lock financial redistribution. The request must carry an `Origin` header equal to the app's origin; otherwise `403 forbiddenOrigin`.",
         "security": [
           {
             "session": []
@@ -12433,6 +12628,55 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "movementKind": {
+                    "type": "string",
+                    "enum": [
+                      "PURCHASE",
+                      "REFUND"
+                    ]
+                  },
+                  "installmentSchedule": {
+                    "minItems": 1,
+                    "maxItems": 48,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "number": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 48
+                        },
+                        "principalMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000000000000
+                        },
+                        "interestMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000000000000
+                        },
+                        "taxMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000000000000
+                        },
+                        "feeMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000000000000
+                        }
+                      },
+                      "required": [
+                        "number",
+                        "principalMinor",
+                        "interestMinor",
+                        "taxMinor",
+                        "feeMinor"
+                      ]
+                    }
+                  },
                   "id": {
                     "type": "string",
                     "format": "uuid",

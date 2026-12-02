@@ -489,3 +489,9 @@ Entry and card purchase deletion accept recurrenceScope THIS or THIS_AND_FUTURE.
 ### Imported installment plans (2026-12-02)
 
 Creation accepts paidInstallments and creates only remaining rows, retaining original installment numbering. Transactions snapshot imported_paid_installments (default 0), original_purchase_date and original_purchase_amount_minor (nullable). Existing rows remain unchanged. No historical invoices, payments or account movements are created. The editor uses original metadata and blocks financial changes after settled imports. Committed debt uses the saved purchase date even without a 1/N row. Purchase-specific installmentFirstDueMonths can override the card setting without changing other purchases. Decision 0034.
+
+## Statement installments and card refunds (2026-12-02)
+
+`transactions.installment_breakdown` is nullable JSON containing nonnegative integer minor-unit `principalMinor`, `interestMinor`, `taxMinor`, and `feeMinor`. For explicit schedules, `amount_minor` is their positive sum. Original purchase principal/date use the metadata defined in 0034, even when no previous installment is imported. Only consecutive known installments are stored; a partial schedule does not claim to represent the complete outstanding principal. No old payments or unknown future interest are generated. Existing rows retain null. The existing synced transactions table/publication includes the additive column.
+
+Card refunds use the existing `REFUND` transaction type with positive amount, `credit_card_id` and `invoice_id`, and null `account_id`. They reduce invoice debt and category spending without creating bank income. No new transaction type, automatic carry-forward or original-purchase link is required. Paid invoice protections and atomic audit/idempotency are unchanged. See [0035](../decisoes/0035-devolucoes-e-parcelas-do-extrato.md).

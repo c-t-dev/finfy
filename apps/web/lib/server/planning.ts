@@ -1,3 +1,4 @@
+import { cardAmount } from "./card-amount";
 import "server-only";
 import { budgetDate } from "./entry-dates";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
@@ -60,7 +61,7 @@ async function spendingByTopCategory(tx: Tx, walletId: string, month: string): P
   const { from, to } = monthRange(month);
   const top = sql<string>`coalesce(${categories.parentId}, ${categories.id})`;
   const rows = await tx
-    .select({ categoryId: top, total: sql<string>`sum(${transactions.amountMinor})` })
+    .select({ categoryId: top, total: sql<string>`sum(${cardAmount})` })
     .from(transactions)
     .innerJoin(categories, eq(categories.id, transactions.categoryId))
     .where(
@@ -71,7 +72,7 @@ async function spendingByTopCategory(tx: Tx, walletId: string, month: string): P
         lte(budgetDate, to),
         or(
           and(eq(transactions.type, "EXPENSE"), eq(transactions.status, "PAID")),
-          and(eq(transactions.type, "CREDIT_CARD_PURCHASE"), ne(transactions.status, "CANCELED")),
+          and(inArray(transactions.type, ["CREDIT_CARD_PURCHASE", "REFUND"]), isNotNull(transactions.creditCardId), ne(transactions.status, "CANCELED")),
         ),
       ),
     )

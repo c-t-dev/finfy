@@ -319,7 +319,7 @@ function WalletStatement({ wallet }: { wallet: Wallet }) {
                 accountNames={names}
                 tagMap={tags.byId}
                 onOpen={canEdit && isEditable(entry) ? () => setEditing({ mode: "edit", entry })
-                  : canEdit && entry.type === "CREDIT_CARD_PURCHASE" && cards.some(card=>card.id===entry.creditCardId) ? ()=>setEditingPurchase({entry}) : undefined}
+                  : canEdit && entry.creditCardId && cards.some(card=>card.id===entry.creditCardId) ? ()=>setEditingPurchase({entry}) : undefined}
                 onMarkPaid={canEdit && entry.status === "PENDING" && isEditable(entry) ? () => void markPaid(entry) : undefined}
               />
             );})}
@@ -429,7 +429,7 @@ export function EntryRow({
   const parent = category?.parentId ? tree?.byId.get(category.parentId) : undefined;
   const isTransfer = entry.type === "TRANSFER_IN" || entry.type === "TRANSFER_OUT";
   // Card purchases wait for their invoice; the invoice state says that, not each row.
-  const pending = entry.status === "PENDING" && entry.type !== "CREDIT_CARD_PURCHASE";
+  const pending = entry.status === "PENDING" && !entry.creditCardId;
   const incoming = entry.type === "INCOME" || entry.type === "TRANSFER_IN" || entry.type === "REFUND" || (entry.type === "ADJUSTMENT" && entry.amountMinor > 0);
   const source = entry.accountId ?? entry.creditCardId;
   const accountName = source ? (accountNames.get(source) ?? "") : "";
@@ -465,6 +465,7 @@ export function EntryRow({
           )}
         </div>
         <div className="truncate text-[12px] text-muted-foreground">{subtitle}{entry.type === "CREDIT_CARD_PURCHASE" && <> · {t("purchaseDate", { date: format.dateTime(new Date(`${entry.transactionDate}T12:00:00`), { day: "numeric", month: "short", year: "numeric" }) })}</>}</div>
+        {entry.installmentBreakdown && <div className="text-[11px] text-muted-foreground">{t("installmentBreakdown",{principal:money.format(entry.installmentBreakdown.principalMinor),interest:money.format(entry.installmentBreakdown.interestMinor),tax:money.format(entry.installmentBreakdown.taxMinor),fees:money.format(entry.installmentBreakdown.feeMinor)})}</div>}
         {tagMap && entry.tagIds.some((id) => tagMap.has(id)) && (
           <div className="mt-0.5 flex flex-wrap gap-1">
             {entry.tagIds.map((id) => tagMap.get(id)).filter((tag): tag is Tag => Boolean(tag)).map((tag) => (

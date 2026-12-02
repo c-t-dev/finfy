@@ -65,3 +65,5 @@ A [0022 — Dívida realizada e previsões dos cartões](0022-divida-realizada-e
 Primeira cobrança de parcelas por cartão: [0033](0033-primeira-cobranca-de-parcelas.md).
 
 Cadastro a partir de uma parcela intermediária (ex.: 2 de 6): [0034](0034-parcela-inicial-no-cadastro.md).
+
+Devoluções no cartão e parcelas com capital/encargos explícitos: [0035](0035-devolucoes-e-parcelas-do-extrato.md).

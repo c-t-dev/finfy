@@ -262,6 +262,7 @@ export const transactions = pgTable(
     importedPaidInstallments: smallint("imported_paid_installments").notNull().default(0),
     originalPurchaseDate: date("original_purchase_date", {mode:"string"}),
     originalPurchaseAmountMinor: bigintNumber("original_purchase_amount_minor"),
+    installmentBreakdown: jsonb("installment_breakdown").$type<{principalMinor: number; interestMinor: number; taxMinor: number; feeMinor: number}>(),
     /** Billing policy snapshot; changing the card must not reschedule existing purchases. */
     installmentFirstDueMonths: smallint("installment_first_due_months"),
     type: textEnum("type", TRANSACTION_TYPES).notNull(),

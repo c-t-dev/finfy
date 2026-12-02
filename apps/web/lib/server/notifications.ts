@@ -1,3 +1,4 @@
+import { cardAmount } from "./card-amount";
 import "server-only";
 import { budgetDate } from "./entry-dates";
 import { and, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
@@ -66,7 +67,7 @@ export async function listNotifications(userId: string): Promise<NotificationLis
   if (items.length) {
     const top = sql<string>`coalesce(${categories.parentId}, ${categories.id})`;
     const spent = await db
-      .select({ walletId: transactions.walletId, categoryId: top, total: sql<string>`sum(${transactions.amountMinor})` })
+      .select({ walletId: transactions.walletId, categoryId: top, total: sql<string>`sum(${cardAmount})` })
       .from(transactions)
       .innerJoin(categories, eq(categories.id, transactions.categoryId))
       .where(
@@ -77,7 +78,7 @@ export async function listNotifications(userId: string): Promise<NotificationLis
           lte(budgetDate, to),
           or(
             and(eq(transactions.type, "EXPENSE"), eq(transactions.status, "PAID")),
-            and(eq(transactions.type, "CREDIT_CARD_PURCHASE"), ne(transactions.status, "CANCELED")),
+            and(inArray(transactions.type, ["CREDIT_CARD_PURCHASE", "REFUND"]), sql`${transactions.creditCardId} is not null`, ne(transactions.status, "CANCELED")),
           ),
         ),
       )
@@ -114,7 +115,7 @@ export async function listNotifications(userId: string): Promise<NotificationLis
     );
   if (invoices.length) {
     const totals = await db
-      .select({ invoiceId: transactions.invoiceId, total: sql<string>`sum(${transactions.amountMinor})` })
+      .select({ invoiceId: transactions.invoiceId, total: sql<string>`sum(${cardAmount})` })
       .from(transactions)
       .where(and(inArray(transactions.invoiceId, invoices.map((row) => row.invoice.id)), isNull(transactions.archivedAt), ne(transactions.status, "CANCELED")))
       .groupBy(transactions.invoiceId);

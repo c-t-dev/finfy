@@ -1,4 +1,5 @@
-import { and, eq, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { cardAmount } from "./card-amount";
+import { inArray, and, eq, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { creditCardInvoices, transactions } from "@packages/shared/db/schema";
 import type { Tx } from "./write";
@@ -24,10 +25,10 @@ export function committedCardPurchase(asOf: string): SQL {
 
 /** Shared outstanding debt for card limit usage and net worth; no future forecasts. */
 export function selectCommittedCardDebt(db: Pick<Tx, "select">, scope: SQL, asOf: string) {
-  return db.select({ invoiceId: transactions.invoiceId, totalMinor: sql<string>`sum(${transactions.amountMinor})` })
+  return db.select({ invoiceId: transactions.invoiceId, totalMinor: sql<string>`sum(${cardAmount})` })
     .from(transactions)
     .innerJoin(creditCardInvoices, and(eq(creditCardInvoices.id, transactions.invoiceId), eq(creditCardInvoices.walletId, transactions.walletId)))
-    .where(and(scope, eq(transactions.type, "CREDIT_CARD_PURCHASE"),
+    .where(and(scope, inArray(transactions.type, ["CREDIT_CARD_PURCHASE", "REFUND"]),
       isNull(transactions.archivedAt), ne(transactions.status, "CANCELED"),
       eq(creditCardInvoices.status, "OPEN"), isNull(creditCardInvoices.archivedAt), committedCardPurchase(asOf)))
     .groupBy(transactions.invoiceId);

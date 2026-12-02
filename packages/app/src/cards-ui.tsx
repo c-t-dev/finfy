@@ -551,14 +551,18 @@ function PurchaseForm({
 }) {
   const t = useTranslations("app.cards.purchase");
   const entries = useTranslations("app.entries");
-  const cardLabels = useTranslations("app.cards.form");
   const common = useTranslations("common");
+  const cardLabels = useTranslations("app.cards.form");
   const request = useApi();
   const money = useMoney(wallet.currencyCode);
   const format = useFormatter();
   const originalAmount = entry?.originalPurchaseAmountMinor ?? purchaseEntries?.reduce((sum, row) => sum + row.amountMinor, 0) ?? entry?.amountMinor ?? 0;
   const originalDate = entry?.originalPurchaseDate ?? purchaseEntries?.[0]?.transactionDate ?? entry?.transactionDate;
-  const financialLocked = (entry?.importedPaidInstallments ?? 0) > 0 || (purchaseEntries?.some((row) => row.status === "PAID") ?? false);
+  const financialLocked = (entry?.importedPaidInstallments ?? 0) > 0 || Boolean(entry?.installmentBreakdown) || (purchaseEntries?.some((row) => row.status === "PAID") ?? false);
+  const [kind, setKind] = React.useState<"PURCHASE" | "REFUND">(entry?.type === "REFUND" ? "REFUND" : "PURCHASE");
+  const [customSchedule, setCustomSchedule] = React.useState(false);
+  const [lastKnownInstallment, setLastKnownInstallment] = React.useState("1");
+  const [scheduleValues, setScheduleValues] = React.useState<Record<number, Record<string,string>>>({});
   const [description, setDescription] = React.useState(entry?.description ?? "");
   const [amount, setAmount] = React.useState(entry ? money.toInput(originalAmount) : "");
   const [date, setDate] = React.useState(originalDate ?? todayIso());
@@ -569,6 +573,7 @@ function PurchaseForm({
   const [notes, setNotes] = React.useState(entry?.notes ?? "");
   const [tagIds, setTagIds] = React.useState<string[]>(entry?.tagIds ?? []);
   const [amountInvalid, setAmountInvalid] = React.useState(false);
+  const [scheduleInvalid, setScheduleInvalid] = React.useState(false);
   const [confirmingDelete, setConfirmingDelete] = React.useState(false);
   const { pending, failure, run } = useWalletRequest();
   const base = `/api/wallets/${wallet.id}/cards/${card.id}/purchases`;
@@ -609,6 +614,15 @@ function PurchaseForm({
       onSubmit={async (event) => {
         event.preventDefault();
         const trimmedNotes = notes.trim() || null;
+        const first = Number(startingInstallment);
+        const last = Number(lastKnownInstallment);
+        const installmentSchedule = customSchedule && kind === "PURCHASE" ? Array.from({length: Math.max(0,last-first+1)},(_,i)=> {
+          const number = first+i;
+          const fields = scheduleValues[number] ?? {};
+          return {number,principalMinor:money.parse(fields.principalMinor ?? "") ?? -1,interestMinor:money.parse(fields.interestMinor ?? "0") ?? -1,taxMinor:money.parse(fields.taxMinor ?? "0") ?? -1,feeMinor:money.parse(fields.feeMinor ?? "0") ?? -1};
+        }) : undefined;
+        setScheduleInvalid(false);
+        if (installmentSchedule && (!Number.isInteger(last) || last < first || last > installments || installmentSchedule.some(row=>[row.principalMinor,row.interestMinor,row.taxMinor,row.feeMinor].some(n=>n<0) || row.principalMinor+row.interestMinor+row.taxMinor+row.feeMinor<=0) || installmentSchedule.reduce((sum,row)=>sum+row.principalMinor,0)>(parsed??0))) return setScheduleInvalid(true);
         if ((!entry && (!Number.isInteger((Number(startingInstallment) - 1)) || (Number(startingInstallment) - 1) < 0 || (Number(startingInstallment) - 1) >= installments)) || parsed === null || parsed <= 0 || parsed < (purchaseEntries?.length ?? installments)) return setAmountInvalid(true);
         setAmountInvalid(false);
         if (entry) {
@@ -640,6 +654,8 @@ function PurchaseForm({
             amountMinor: parsed,
             transactionDate: date,
             installments,
+            movementKind: kind,
+            installmentSchedule,
             paidInstallments: (Number(startingInstallment) - 1),
             installmentFirstDueMonths: billingMonths === "cycle" ? null : Number(billingMonths),
             notes: trimmedNotes,
@@ -654,6 +670,8 @@ function PurchaseForm({
         <DialogDescription className={entry ? "" : "sr-only"}>{t("editHint")}</DialogDescription>
       </DialogHeader>
       <WalletErrorMessage failure={failure} />
+      {scheduleInvalid && <p role="alert" className="text-[12px] text-destructive">{t("scheduleInvalid")}</p>}
+      {!entry && <div className="flex flex-col gap-1.5"><Label htmlFor="purchase-kind">{t("kind")}</Label><Select value={kind} onValueChange={value=>{setKind(value as "PURCHASE"|"REFUND");if(value==="REFUND"){setInstallments(1);setStartingInstallment("1");setCustomSchedule(false);}}}><SelectTrigger id="purchase-kind"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="PURCHASE">{t("purchaseKind")}</SelectItem><SelectItem value="REFUND">{t("refundKind")}</SelectItem></SelectContent></Select><p className="text-[11px] text-muted-foreground">{t("refundHint")}</p></div>}
       <>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
@@ -669,16 +687,25 @@ function PurchaseForm({
           </div>
           {amountInvalid && <p className="-mt-2 text-[11px] text-destructive">{t("amountInvalid", { minimum: money.format(purchaseEntries?.length ?? installments) })}</p>}
           {financialLocked && !(entry?.importedPaidInstallments) && <p className="text-[12px] text-muted-foreground">{t("paidHint")}</p>}
-          {!entry && <InstallmentsSelect value={installments} onChange={value=>{setInstallments(value);if(Number(startingInstallment)>value)setStartingInstallment("1");}} totalMinor={parsed && parsed > 0 ? parsed : null} format={money.format} />}
+          {!entry && kind === "PURCHASE" && <InstallmentsSelect value={installments} onChange={value=>{setInstallments(value);if(Number(startingInstallment)>value)setStartingInstallment("1");}} totalMinor={parsed && parsed > 0 ? parsed : null} format={money.format} />}
           {!entry && installments > 1 && <div className="space-y-3">
             <div className="flex flex-col gap-1.5"><Label htmlFor="purchase-start-installment">{t("startingInstallment")}</Label>
-            <Input id="purchase-start-installment" type="number" min={1} max={installments} step={1} value={startingInstallment} onChange={event=>setStartingInstallment(event.target.value)} required />
+            <Input id="purchase-start-installment" type="number" min={1} max={installments} step={1} value={startingInstallment} onChange={event=>{setStartingInstallment(event.target.value);if(Number(event.target.value)>Number(lastKnownInstallment))setLastKnownInstallment(event.target.value);}} required />
             <p className="text-[11px] text-muted-foreground">{t("importHint")}</p></div>
             <div className="flex flex-col gap-1.5"><Label htmlFor="purchase-billing-months">{cardLabels("installmentFirstDue")}</Label>
             <Select value={billingMonths} onValueChange={setBillingMonths}><SelectTrigger id="purchase-billing-months"><SelectValue /></SelectTrigger><SelectContent>
             <SelectItem value="cycle">{cardLabels("normalCycle")}</SelectItem>{Array.from({length:12},(_,i)=>i+1).map(months=><SelectItem key={months} value={String(months)}>{cardLabels("monthsAfterPurchase",{months})}</SelectItem>)}
             </SelectContent></Select></div></div>}
           {entry && (entry.importedPaidInstallments ?? 0) > 0 && <p className="text-[11px] text-muted-foreground">{t("importedHint",{paid:entry.importedPaidInstallments!,total:entry.installmentTotal!})}</p>}
+          {!entry && kind === "PURCHASE" && installments > 1 && <div className="space-y-3">
+            <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={customSchedule} onChange={event=>{setCustomSchedule(event.target.checked);setLastKnownInstallment(startingInstallment);}} />{t("customSchedule")}</label>
+            {customSchedule && <>
+              <p className="text-[12px] text-muted-foreground">{t("scheduleHint")}</p>
+              <Label htmlFor="purchase-last-known">{t("lastKnown")}</Label><Input id="purchase-last-known" type="number" min={Number(startingInstallment)} max={installments} value={lastKnownInstallment} onChange={event=>setLastKnownInstallment(event.target.value)} required />
+              {Array.from({length:Math.min(INSTALLMENTS_MAX,Math.max(0,Number(lastKnownInstallment)-Number(startingInstallment)+1))},(_,i)=>Number(startingInstallment)+i).map(number=><fieldset key={number} className="grid grid-cols-2 gap-2 rounded-lg border border-border p-3"><legend className="px-1 text-[12px]">{entries("installment",{number,total:installments})}</legend>{(["principalMinor","interestMinor","taxMinor","feeMinor"] as const).map(field=><div key={field}><Label htmlFor={`schedule-${number}-${field}`}>{t(field)}</Label><Input id={`schedule-${number}-${field}`} inputMode="decimal" required={field==="principalMinor"} value={scheduleValues[number]?.[field] ?? (field==="principalMinor"?"":"0")} onChange={event=>setScheduleValues(current=>({...current,[number]:{...current[number],[field]:event.target.value}}))}/></div>)}</fieldset>)}
+            </>}
+          </div>}
+          {entry?.installmentBreakdown && <p className="text-[12px] text-muted-foreground">{t("scheduleLocked")}</p>}
           {!entry && installments > 1 && card.closingDay != null && card.dueDay != null && /^\d{4}-\d{2}-\d{2}$/.test(date) && <p className="text-[11px] text-muted-foreground">{t("firstPayment", {date: format.dateTime(new Date(`${invoiceForInstallment(addMonthsToDate(date,(Number(startingInstallment) - 1)||0),card.closingDay,card.dueDay,billingMonths === "cycle" ? null : Number(billingMonths)).dueDate}T12:00:00`),{day:"numeric",month:"short",year:"numeric"})})}</p>}
       </>
       <div className="flex flex-col gap-1.5">

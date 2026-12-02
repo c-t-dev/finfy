@@ -35,17 +35,18 @@ export function accumulatedPendingBalance(walletId: string, to: string, accountI
       where ${qualified(transactions.walletId)} = ${qualified(accounts.walletId)} and ${qualified(transactions.accountId)} = ${qualified(accounts.id)}
         and ${qualified(transactions.status)} = 'PENDING' and ${qualified(transactions.archivedAt)} is null
         and ${qualified(transactions.transactionDate)} <= ${to}), 0)
-    - coalesce((select sum(${qualified(transactions.amountMinor)}) from ${transactions}
+    - coalesce((select sum(case when card_pending.total > 0 then card_pending.total else 0 end) from (select sum(case when ${qualified(transactions.type)} = 'REFUND' then -${qualified(transactions.amountMinor)} else ${qualified(transactions.amountMinor)} end) as total from ${transactions}
       inner join ${creditCards} on ${qualified(creditCards.id)} = ${qualified(transactions.creditCardId)}
         and ${qualified(creditCards.walletId)} = ${qualified(transactions.walletId)}
       inner join ${creditCardInvoices} on ${qualified(creditCardInvoices.id)} = ${qualified(transactions.invoiceId)}
         and ${qualified(creditCardInvoices.walletId)} = ${qualified(transactions.walletId)}
       where ${qualified(transactions.walletId)} = ${qualified(accounts.walletId)}
         and ${qualified(creditCards.paymentAccountId)} = ${qualified(accounts.id)}
-        and ${qualified(transactions.type)} = 'CREDIT_CARD_PURCHASE'
+        and ${qualified(transactions.type)} in ('CREDIT_CARD_PURCHASE','REFUND')
         and ${qualified(transactions.status)} = 'PENDING' and ${qualified(transactions.archivedAt)} is null
         and ${qualified(creditCardInvoices.status)} <> 'PAID' and ${qualified(creditCardInvoices.archivedAt)} is null
-        and ${qualified(creditCardInvoices.dueDate)} <= ${to}), 0)
+        and ${qualified(creditCardInvoices.dueDate)} <= ${to}
+        group by ${qualified(transactions.invoiceId)}) as card_pending), 0)
   ), 0) from ${accounts}
     where ${qualified(accounts.walletId)} = ${walletId} and ${qualified(accounts.archivedAt)} is null
       ${accountId ? sql`and ${qualified(accounts.id)} = ${accountId}` : sql``})`;

@@ -71,6 +71,13 @@
       "when": 1796219459480,
       "tag": "0009_workable_whiplash",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796229566669,
+      "tag": "0010_orange_amphibian",
+      "breakpoints": true
     }
   ]
 }

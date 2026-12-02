@@ -1,6 +1,6 @@
 # Problemas encontrados
 
-> Última atualização: 2026-12-01
+> Última atualização: 2026-12-02
 
 ## finfy — loop de login em português no localhost (2026-12-01)
 
@@ -88,3 +88,9 @@ O diálogo orientava apagar a compra para alterar valor/data. Hotfix local adici
 ## finfy — resumo de cartão excluía lançamentos futuros (2026-11-06)
 
 O resumo mostrava apenas 48,45 numa fatura aberta de 1.548,45 e separava 1.500 como “Apenas previsão”. Corrigido localmente: resumo e detalhes usam o mesmo total em aberto, incluindo lançamentos futuros já cadastrados. Nenhum registro financeiro alterado.
+
+## finfy — limites na conciliação de extratos de cartão (2026-12-02)
+
+A revisão de extrato e exportação bancária confirmou duas limitações do cadastro publicado: ausência de escrita para devoluções de cartão e parcelas obtidas somente pela divisão uniforme do total. Correção local na [0035](decisoes/0035-devolucoes-e-parcelas-do-extrato.md): devolução reduz a fatura, sem receita bancária; parcelas conhecidas podem informar capital e encargos, preservando total e data originais. Parcelas desconhecidas não são estimadas; não há importador automático. Nenhum dado real foi alterado.
+
+Ao conciliar arquivos, distinguir data da realização da data-valor. A exportação pode incluir comissões no montante de cada compra enquanto o extrato as discrimina; importar ambas duplica a despesa. Pagamentos anteriores e encargos já incluídos em parcelas também exigem conciliação antes da escrita. Nenhuma escrita de dados foi feita nesta revisão.
