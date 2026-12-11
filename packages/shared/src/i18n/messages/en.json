@@ -102,6 +102,17 @@
         "currencyHint": "You can change it until the first entry.",
         "submit": "Create wallet",
         "cancel": "Cancel"
+      },
+      "clone": {
+        "open": "Clone wallet",
+        "title": "Clone wallet",
+        "body": "Create an independent copy of the financial data as it is now, including accounts, cards, entries, installments, recurrences and planning. The original wallet stays unchanged.",
+        "name": "New wallet name",
+        "defaultName": "{name} (copy)",
+        "privacy": "The copy is private. Only you will have access, and changes will not sync between the two wallets.",
+        "pending": "Copying your wallet. This may take a moment.",
+        "submit": "Create copy",
+        "cancel": "Cancel"
       }
     },
     "home": {
@@ -807,7 +818,8 @@
         "INVOICE_REOPENED": "Invoice reopened",
         "GOAL_ACHIEVED": "Goal achieved",
         "CATEGORY_HIDDEN": "Category hidden",
-        "CATEGORY_SHOWN": "Category shown"
+        "CATEGORY_SHOWN": "Category shown",
+        "WALLET_CLONED": "Wallet cloned"
       },
       "entities": {
         "wallets": "Wallet",
@@ -1142,7 +1154,8 @@
       "alreadyMember": "This person is already a member of the wallet.",
       "inviteInvalid": "This invite link has expired or was already used. Ask for a new one.",
       "inviteWrongAccount": "This invite is for another e-mail. Sign in with the invited account.",
-      "ownerCannotLeave": "The owner cannot leave the wallet."
+      "ownerCannotLeave": "The owner cannot leave the wallet.",
+      "cloneAttachmentsUnsupported": "Wallets with attachments cannot be cloned yet."
     },
     "auth": {
       "invalidInput": "Check the fields and try again.",

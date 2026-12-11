@@ -97,6 +97,7 @@ export async function recordMutation(
   },
   primary: Change,
   extra: Change[] = [],
+  options?: { newWalletBatch?: boolean },
 ): Promise<void> {
   await tx.insert(syncMutations).values({
     mutationId: mutation.mutationId,
@@ -113,6 +114,34 @@ export async function recordMutation(
   });
 
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${primary.walletId}, 0))`);
+  // A clone has a new, empty chain. Batch inserts avoid a round trip per copied row.
+  if (options?.newWalletBatch) {
+    const changes = [primary, ...extra];
+    if (primary.entity !== "wallets" || primary.op !== "CREATE" || primary.entityId !== primary.walletId ||
+        changes.some(change => change.walletId !== primary.walletId)) throw new Error("Clone audit must belong to one new wallet");
+    const [existing] = await tx.select({ id: auditLogs.id }).from(auditLogs).where(eq(auditLogs.walletId, primary.walletId)).limit(1);
+    if (existing) throw new Error("Clone audit requires an empty chain");
+    const [{ now }] = await tx.execute<{ now: string }>(sql`select clock_timestamp()::text as now`);
+    const recordedAt = new Date(now);
+    // Equal timestamps are ordered by ID by every chain reader.
+    const ids = changes.map(() => newId()).sort();
+    let prevHash: string | null = null;
+    const rows = changes.map((change, index) => {
+      const entry = {
+        id: ids[index], walletId: change.walletId, actorUserId: actor.userId, deviceId: actor.deviceId,
+        source: mutation.source ?? "APP", sourceRefId: mutation.sourceRefId ?? null,
+        action: change.action, entity: change.entity, entityId: change.entityId, changes: change.changes,
+        occurredAt: mutation.occurredAt ?? null, recordedAt,
+        mutationId: mutation.mutationId, correlationId: mutation.mutationId,
+      };
+      const hash = auditHash(prevHash, entry);
+      const row = { ...entry, prevHash, hash };
+      prevHash = hash;
+      return row;
+    });
+    for (let offset = 0; offset < rows.length; offset += 200) await tx.insert(auditLogs).values(rows.slice(offset, offset + 200));
+    return;
+  }
   for (const change of [primary, ...extra]) {
     const [last] = await tx
       .select({ hash: auditLogs.hash })

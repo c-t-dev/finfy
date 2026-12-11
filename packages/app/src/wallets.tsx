@@ -7,6 +7,7 @@ import {
   WALLET_ERRORS,
   type ArchiveWalletInput,
   type CreateWalletInput,
+  type CloneWalletInput,
   type UpdateWalletInput,
   type Wallet,
   type WalletError,
@@ -24,6 +25,7 @@ export type WalletResponse<T> = { ok: true; value: T } | ({ ok: false } & Wallet
 
 export interface WalletClient {
   create(input: CreateWalletInput): Promise<WalletResponse<Wallet>>;
+  clone(walletId: string, input: CloneWalletInput): Promise<WalletResponse<Wallet>>;
   update(walletId: string, input: UpdateWalletInput): Promise<WalletResponse<Wallet>>;
   archive(walletId: string, input: ArchiveWalletInput): Promise<WalletResponse<null>>;
 }
@@ -45,6 +47,7 @@ interface WalletsValue {
   current: Wallet | null;
   select(walletId: string): void;
   create(name: string, currencyCode: CurrencyCode): Promise<WalletResponse<Wallet>>;
+  clone(name: string): Promise<WalletResponse<Wallet>>;
   update(patch: { name?: string; currencyCode?: CurrencyCode }): Promise<WalletResponse<Wallet>>;
   archive(password: string): Promise<WalletResponse<null>>;
 }
@@ -68,6 +71,7 @@ export function WalletProvider({
   const [wallets, setWallets] = React.useState(initialWallets);
   const [currentId, setCurrentId] = React.useState(initialCurrentId);
   const current = wallets.find((wallet) => wallet.id === currentId) ?? wallets[0] ?? null;
+  const cloneRequest = React.useRef<{ sourceId: string; input: CloneWalletInput } | null>(null);
 
   const value = React.useMemo<WalletsValue>(() => {
     const select = (walletId: string | null) => {
@@ -92,6 +96,20 @@ export function WalletProvider({
         if (!current) return { ok: false, error: "notFound" };
         const response = await client.update(current.id, { mutationId: newId(), baseVersion: current.version, ...patch });
         if (response.ok) replace(response.value);
+        return response;
+      },
+      async clone(name) {
+        if (!current) return { ok: false, error: "notFound" };
+        if (!cloneRequest.current || cloneRequest.current.sourceId !== current.id || cloneRequest.current.input.name !== name) {
+          cloneRequest.current = { sourceId: current.id, input: { id: newId(), mutationId: newId(), name } };
+        }
+        const request = cloneRequest.current;
+        const response = await client.clone(request.sourceId, request.input);
+        if (response.ok) {
+          cloneRequest.current = null;
+          setWallets(list => [...list.filter(wallet => wallet.id !== response.value.id), response.value]);
+          select(response.value.id);
+        }
         return response;
       },
       async archive(password) {

@@ -1,6 +1,6 @@
 # finfy — Codebase
 
-> Last updated: 2026-12-02
+> Last updated: 2026-12-11
 
 How the code is organized and how to run it. The reasons behind each choice are in the decisions: [0008](../decisoes/0008-linguagem-visual.md) (UI), [0009](../decisoes/0009-react-tauri-capacitor.md) (clients), [0010](../decisoes/0010-nextjs-na-vercel.md) (Next.js on Vercel, Drizzle), [0011](../decisoes/0011-traducoes.md) (translations).
 
@@ -561,3 +561,7 @@ The purchase POST accepts optional `movementKind: PURCHASE | REFUND` (default PU
 Custom installment schedules were removed at the owner's request on 2026-12-02. Interest, taxes and fees are ordinary separate card entries; equal installments and intermediate-start imports remain. The purchase schema rejects unknown fields, including retired installmentSchedule payloads. Responses and UI no longer expose installmentBreakdown. The applied nullable JSON column remains dormant for data preservation, with a server guard against redistributing legacy detailed rows. No new migration or production data rewrite is required.
 
 Production additive migration: `0010_orange_amphibian.sql`, verified on 2026-12-02. Local development uses `0012_colossal_lady_mastermind.sql`; reconcile the pending agent migrations before integrating that branch.
+
+## Wallet cloning
+
+Settings exposes an OWNER-only clone dialog. POST /api/wallets/{id}/clone runs wallet-clone.ts inside one repeatable-read transaction, remaps financial references and canonical IDs, preserves archived rows and financial state, and creates a private owner-only wallet. Retry IDs are retained after transport failures. The new wallet is selected after success. No schema migration is required. See [0036](../decisoes/0036-clonagem-de-carteiras.md). Audit creation is batched on a fresh chain; activity uses an opaque timestamp-and-ID cursor to avoid skipping equal-timestamp entries.

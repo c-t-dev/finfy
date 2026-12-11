@@ -28,6 +28,7 @@ export const WALLET_ERRORS = [
   "invalidCredentials",
   "rateLimited",
   "unavailable",
+  "cloneAttachmentsUnsupported",
 ] as const;
 export type WalletError = (typeof WALLET_ERRORS)[number];
 
@@ -44,6 +45,10 @@ export const createWalletInput = z.object({
   currencyCode: z.enum(CURRENCY_CODES),
 });
 export type CreateWalletInput = z.infer<typeof createWalletInput>;
+
+/** A private, independent snapshot; currency is inherited from the source. */
+export const cloneWalletInput = z.object({ id: z.uuid(), mutationId, name: walletName }).strict();
+export type CloneWalletInput = z.infer<typeof cloneWalletInput>;
 
 export const updateWalletInput = z
   .object({

@@ -1,8 +1,17 @@
 # Histórico de alterações
 
-> Última atualização: 2026-12-02
+> Última atualização: 2026-12-11
 
 Mudanças em desenvolvimento ficam em **Não publicado**. Ao confirmar uma publicação, consolidar versão e data conforme a decisão 0015.
+
+## v0.7.0 — 2026-12-11
+
+- Clonagem de carteiras em Configurações, disponível somente ao dono.
+- Cópia privada e independente dos dados financeiros, preservando pagamentos, parcelas, recorrências e registros arquivados.
+- Novos identificadores e histórico próprio, sem copiar membros e convites.
+- Reenvio sem duplicação e rollback completo em caso de falha.
+- Carteiras com anexos são bloqueadas com mensagem explícita até existir cópia de arquivos.
+- Sem migração ou alteração dos dados existentes.
 
 ## v0.6.2 — 2026-12-02
 

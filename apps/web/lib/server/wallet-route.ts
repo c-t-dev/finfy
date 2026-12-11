@@ -23,6 +23,7 @@ const STATUS: Record<WalletError, number> = {
   ownerCannotLeave: 409,
   rateLimited: 429,
   unavailable: 503,
+  cloneAttachmentsUnsupported: 409,
 };
 
 export type RequestMeta = { ip: string | null; userAgent: string | null };

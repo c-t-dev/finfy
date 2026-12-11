@@ -145,3 +145,5 @@ Primeira cobrança de parcelas por cartão: [0033](decisoes/0033-primeira-cobran
 Cadastro a partir de uma parcela intermediária (ex.: 2 de 6): [0034](decisoes/0034-parcela-inicial-no-cadastro.md).
 
 Devoluções no cartão; encargos como lançamentos comuns: [0035](decisoes/0035-devolucoes-e-parcelas-do-extrato.md).
+
+Clonagem privada de carteira pelo dono: [0036](decisoes/0036-clonagem-de-carteiras.md).

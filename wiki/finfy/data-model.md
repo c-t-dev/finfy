@@ -1,6 +1,6 @@
 # finfy — Data model
 
-> Last updated: 2026-12-02
+> Last updated: 2026-12-11
 
 This is the data model of **finfy** itself. It consolidates the decisions in [`../decisoes/`](../decisoes/README.md) and proposes the financial core. For the reverse-engineered model of the Minhas Economias app, see [`../api/modelo-de-dados.md`](../api/modelo-de-dados.md) instead.
 
@@ -495,3 +495,7 @@ Creation accepts paidInstallments and creates only remaining rows, retaining ori
 `transactions.installment_breakdown` is a dormant nullable JSON column from the applied v0.6.0 migration. The owner revoked the extra per-installment charge model on 2026-12-02. New writes do not populate it, responses omit it, and there is no UI for it. Applied migrations and any legacy values are preserved; financial redistribution of legacy rows remains blocked. Interest, taxes and fees use ordinary positive CREDIT_CARD_PURCHASE transactions, independently categorized. Uniform installments and imported installment numbering remain unchanged.
 
 Card refunds use the existing `REFUND` transaction type with positive amount, `credit_card_id` and `invoice_id`, and null `account_id`. They reduce invoice debt and category spending without creating bank income. No new transaction type, automatic carry-forward or original-purchase link is required. Paid invoice protections and atomic audit/idempotency are unchanged. See [0035](../decisoes/0035-devolucoes-e-parcelas-do-extrato.md).
+
+## Wallet snapshot cloning
+
+An OWNER can create a private independent wallet snapshot with fresh IDs. All wallet-scoped financial rows, including archived rows, are copied with references remapped; global categories retain their IDs. Canonical invoice, occurrence, installment, budget and tag-link IDs are rebuilt for future commands. Paid invoices retain their linked payment in the new wallet. Only the requesting owner membership and their home layout are created. Memberships, invites, audit history and integration credentials are excluded. Writes are atomic and idempotent, reading one repeatable-read snapshot. Attachments currently prevent cloning explicitly because file copying is not implemented. See [0036](../decisoes/0036-clonagem-de-carteiras.md).

@@ -29,6 +29,8 @@ import { APP_ROUTES, useAppNavigation } from "../navigation";
 import { CurrencySelect, useWalletRequest, WalletErrorMessage } from "../wallet-ui";
 import { useWallets } from "../wallets";
 
+import { CloneWalletButton } from "../clone-wallet";
+
 export function SettingsScreen() {
   const t = useTranslations("app");
   const orientation = useTranslations("app.orientation");
@@ -215,6 +217,7 @@ function WalletSettings({ wallet }: { wallet: Wallet }) {
             </div>
           )}
         </form>
+        <div className="mt-4"><CloneWalletButton key={wallet.id} wallet={wallet} /></div>
       </CardContent>
     </Card>
   );

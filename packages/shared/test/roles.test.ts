@@ -12,6 +12,7 @@ test("CASL preserves every role/action permission in decision 0002", () => {
     manageAdmins: ["OWNER"],
     transferOwnership: ["OWNER"],
     archiveWallet: ["OWNER"],
+    cloneWallet: ["OWNER"],
     leave: ["ADMIN", "EDITOR", "VIEWER"],
   };
   for (const role of WALLET_ROLES) {

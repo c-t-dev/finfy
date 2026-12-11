@@ -66,7 +66,7 @@ test("statement pays the saved invoice through the shared confirmation", async t
     const container = document.createElement("div"); document.body.append(container); const root = createRoot(container);
     const unused = async () => ({ ok: false as const, error: "unavailable" as const });
     await act(async () => root.render(h(NextIntlClientProvider, { locale: "en", timeZone: "UTC", messages, children:
-      h(ApiProvider, { request, children: h(WalletProvider, { client: { create: unused, update: unused, archive: unused },
+      h(ApiProvider, { request, children: h(WalletProvider, { client: { create: unused, update: unused, archive: unused, clone: unused },
         initialWallets: [{ ...wallet, role: options.role ?? "OWNER" }], initialCurrentId: wallet.id, onCurrentChange: () => {}, children:
         h(AppNavigationProvider, { pathname: "/app/statement", Link: ({children,href}:any) => h("a",{href},children), children: h(StatementScreen) }) }) }) })));
     assert.ok(!document.querySelector(`[aria-label="${messages.app.entries.payInvoice}"]`));

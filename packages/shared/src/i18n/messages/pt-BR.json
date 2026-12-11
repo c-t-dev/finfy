@@ -102,6 +102,17 @@
         "currencyHint": "Dá para trocar até o primeiro lançamento.",
         "submit": "Criar wallet",
         "cancel": "Cancelar"
+      },
+      "clone": {
+        "open": "Clonar carteira",
+        "title": "Clonar carteira",
+        "body": "Crie uma cópia independente dos dados financeiros como estão agora, incluindo contas, cartões, lançamentos, parcelas, recorrências e planejamento. A carteira original permanece igual.",
+        "name": "Nome da nova carteira",
+        "defaultName": "{name} (cópia)",
+        "privacy": "A cópia é privada. Só você terá acesso e as alterações não serão sincronizadas entre as duas carteiras.",
+        "pending": "Copiando sua carteira. Isso pode levar alguns instantes.",
+        "submit": "Criar cópia",
+        "cancel": "Cancelar"
       }
     },
     "home": {
@@ -807,7 +818,8 @@
         "INVOICE_REOPENED": "Fatura reaberta",
         "GOAL_ACHIEVED": "Objetivo concluído",
         "CATEGORY_HIDDEN": "Categoria ocultada",
-        "CATEGORY_SHOWN": "Categoria mostrada"
+        "CATEGORY_SHOWN": "Categoria mostrada",
+        "WALLET_CLONED": "Carteira clonada"
       },
       "entities": {
         "wallets": "Wallet",
@@ -1142,7 +1154,8 @@
       "alreadyMember": "Esta pessoa já é membro da wallet.",
       "inviteInvalid": "Este link de convite expirou ou já foi usado. Peça um novo.",
       "inviteWrongAccount": "Este convite é para outro e-mail. Entre com a conta convidada.",
-      "ownerCannotLeave": "O dono não pode sair da wallet."
+      "ownerCannotLeave": "O dono não pode sair da wallet.",
+      "cloneAttachmentsUnsupported": "Carteiras com anexos ainda não podem ser clonadas."
     },
     "auth": {
       "invalidInput": "Confira os campos e tente de novo.",

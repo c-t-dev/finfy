@@ -1,8 +1,14 @@
 # Histórico de testes
 
-> Última atualização: 2026-12-02
+> Última atualização: 2026-12-11
 
 Registro cronológico de testes locais e no app real. Mais recente primeiro.
+
+## 2026-12-11 — preparação da v0.7.0: clonagem de carteiras
+
+Release isolada a partir da v0.6.2, somente com a decisão [0036](../decisoes/0036-clonagem-de-carteiras.md). Testes em PGlite com migrações reais confirmam cópia privada, referências recriadas, valores e pagamentos preservados, independência da original, recorrências sem duplicação, reenvio idempotente, rejeição de outros papéis e dono revogado, carteira vazia, erro explícito para anexos e rollback integral após falha forçada. Auditoria íntegra e paginação de mais de 50 eventos no mesmo instante. Teste de interface confirma permissão, diálogo, recuperação de erro com os mesmos IDs e seleção da nova carteira.
+
+101 testes aprovados (17 shared, 84 web). Traduções com 1.028 chaves em cada idioma e OpenAPI sincronizado. Nenhuma escrita em dados financeiros reais; nenhuma migração necessária.
 
 ## 2026-12-02 — recorrência pelo editor de compra do cartão
 

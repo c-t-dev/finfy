@@ -19,7 +19,7 @@ export type ActivityEntry = z.infer<typeof activityEntrySchema>;
 
 export const activityPageSchema = z.object({
   entries: z.array(activityEntrySchema),
-  /** Pass as `before` to load older entries; null at the start of the history. */
+  /** Opaque timestamp + ID cursor; pass unchanged as `before` for older entries. */
   nextBefore: z.string().nullable(),
 });
 export type ActivityPage = z.infer<typeof activityPageSchema>;

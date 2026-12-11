@@ -17,11 +17,12 @@ export type WalletAction =
   | "manageAdmins"
   | "transferOwnership"
   | "archiveWallet"
+  | "cloneWallet"
   | "leave";
 
 /** Explicit grants: actions added later are denied until granted to a role. */
 const GRANTS: Record<WalletRole, readonly WalletAction[]> = {
-  OWNER: ["view", "editEntries", "deleteEntries", "editWallet", "manageMembers", "manageAdmins", "transferOwnership", "archiveWallet"],
+  OWNER: ["view", "editEntries", "deleteEntries", "editWallet", "manageMembers", "manageAdmins", "transferOwnership", "archiveWallet", "cloneWallet"],
   ADMIN: ["view", "editEntries", "deleteEntries", "editWallet", "manageMembers", "leave"],
   EDITOR: ["view", "editEntries", "deleteEntries", "leave"],
   VIEWER: ["view", "leave"],

@@ -46,7 +46,7 @@ test("data pages render independent responses and isolate loading and failures",
     document.body.append(container);
     const root = createRoot(container);
     await act(async () => root.render(h(IntlProvider, { locale: "en", timeZone: "UTC", messages, children:
-      h(WalletProvider, { client: { create: unused, update: unused, archive: unused }, initialWallets: [wallet],
+      h(WalletProvider, { client: { create: unused, update: unused, archive: unused, clone: unused }, initialWallets: [wallet],
         initialCurrentId: wallet.id, onCurrentChange: () => {}, children:
         h(AppNavigationProvider, { pathname: "/app", Link: ({ href, children }) => h("a", { href }, children), children:
           h(AccountClientProvider, { client: { list: () => new Promise<never>(() => {}), create: unused, update: unused, archive: unused, restore: unused }, children:
@@ -206,7 +206,7 @@ test("data pages render independent responses and isolate loading and failures",
         const root = createRoot(container);
         try {
           await act(async () => root.render(h(IntlProvider, { locale: "en", timeZone: "UTC", messages, children:
-            h(WalletProvider, { client: { create: unused, update: unused, archive: unused },
+            h(WalletProvider, { client: { create: unused, update: unused, archive: unused, clone: unused },
               initialWallets: [wallet], initialCurrentId: wallet.id, onCurrentChange: () => {}, children:
               h(AppNavigationProvider, { pathname: "/app/statement", Link: ({ href, children }) => h("a", { href }, children), children:
                 h(ApiProvider, { request, children: h(StatementScreen) }) }) }) })));

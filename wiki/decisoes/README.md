@@ -1,6 +1,6 @@
 # Decisões do finfy
 
-> Última atualização: 2026-11-06
+> Última atualização: 2026-12-11
 
 Cada decisão de produto ou arquitetura do finfy fica num arquivo próprio, numerado, para que qualquer agente saiba o que já foi decidido e por quê.
 
@@ -67,3 +67,5 @@ Primeira cobrança de parcelas por cartão: [0033](0033-primeira-cobranca-de-par
 Cadastro a partir de uma parcela intermediária (ex.: 2 de 6): [0034](0034-parcela-inicial-no-cadastro.md).
 
 Devoluções no cartão e encargos como lançamentos separados: [0035](0035-devolucoes-e-parcelas-do-extrato.md).
+
+Clonagem privada de carteira pelo dono: [0036](0036-clonagem-de-carteiras.md), aceita em 2026-12-11.

@@ -1,3 +1,4 @@
+import { cloneWalletInput } from "@packages/shared/wallets";
 import { z } from "zod";
 import {
   AUTH_ERRORS,
@@ -496,6 +497,15 @@ export function buildOpenApi(serverUrl = "http://localhost:3000") {
           },
         },
       },
+      "/api/wallets/{id}/clone": {
+        post: {
+          tags: ["wallets"], summary: "Clone a wallet into a private snapshot",
+          description: `OWNER only. Copies financial state, archived rows, rules, recurrences and the owner's Home layout in one consistent snapshot. New IDs and a fresh audit chain; no members, invitations, credentials or integrations are copied. The same mutationId and destination id return the existing clone on retry. Wallets with attachments cannot be cloned until independent file copying is supported. ${originNote}`,
+          security: [{ session: [] }], parameters: [walletIdParam], requestBody: body(cloneWalletInput),
+          responses: { 201: response("Independent private wallet; caller is OWNER.", ref("Wallet")),
+            ...walletErrors("invalidInput", "forbidden", "notFound", "versionConflict", "cloneAttachmentsUnsupported") },
+        },
+      },
       "/api/wallets/{id}/archive": {
         post: {
           tags: ["wallets"],
@@ -742,7 +752,7 @@ export function buildOpenApi(serverUrl = "http://localhost:3000") {
           summary: "The wallet's activity",
           description: "Any member. Newest first, 50 per page, with field-level changes. Pass `nextBefore` as `before` for older entries.",
           security: [{ session: [] }],
-          parameters: [walletIdParam, { name: "before", in: "query", required: false, schema: { type: "string", format: "date-time" } }],
+          parameters: [walletIdParam, { name: "before", in: "query", required: false, description: "Opaque nextBefore cursor (timestamp|UUID). Legacy ISO timestamps are also accepted.", schema: { type: "string" } }],
           responses: { 200: response("A page of entries.", ref("ActivityPage")), ...walletErrors("invalidInput", "notFound") },
         },
       },
@@ -1199,6 +1209,7 @@ const WALLET_ERROR_STATUS: Record<string, [number, string]> = {
   currencyLocked: [409, "The currency is fixed after the first entry."],
   versionConflict: [409, "The row changed since `baseVersion`."],
   invoicePaid: [409, "The invoice is paid; reopen it first."],
+  cloneAttachmentsUnsupported: [409, "Wallets with attachments cannot be cloned yet."],
   alreadyMember: [409, "That e-mail is already a member."],
   inviteInvalid: [410, "The link expired, was used or canceled."],
   inviteWrongAccount: [403, "The invite is for another e-mail."],
